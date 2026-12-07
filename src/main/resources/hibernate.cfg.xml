@@ -3,31 +3,38 @@
 "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
 "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
 <hibernate-configuration>
-    <session-factory>
-        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/reserva_salas?createDatabaseIfNotExist=true&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC</property>
-        <property name="hibernate.connection.username">root</property>
-        <property name="hibernate.connection.password">root</property>
+	<session-factory>
+		<property name="hibernate.connection.url">jdbc:mysql://localhost:3306/reserva_salas?createDatabaseIfNotExist=true&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC</property>
+		<property name="hibernate.connection.username">root</property>
+		<property name="hibernate.connection.password">root</property>
 
-        <property name="hibernate.show_sql">false</property>
-        <property name="hibernate.format_sql">false</property>
+		<property name="hibernate.show_sql">false</property>
+		<property name="hibernate.format_sql">false</property>
 
-        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
-        <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
-        <property name="hibernate.current_session_context_class">thread</property>
-        <property name="hibernate.hbm2ddl.auto">validate</property>
-        <property name="hibernate.jdbc.time_zone">UTC</property>
-        <property name="hibernate.jdbc.batch_size">100</property>
-        <property name="hibernate.max_fetch_depth">1</property>
+		<property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+		<property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+		<property name="hibernate.current_session_context_class">thread</property>
+		<property name="hibernate.hbm2ddl.auto">validate</property>
+		<property name="hibernate.jdbc.time_zone">UTC</property>
+		<property name="hibernate.jdbc.batch_size">100</property>
+		<property name="hibernate.max_fetch_depth">1</property>
 
-        <property name="hibernate.connection.CharSet">utf8mb4</property>
-        <property name="hibernate.connection.characterEncoding">utf8</property>
-        <property name="hibernate.connection.useUnicode">true</property>
+		<property name="hibernate.connection.CharSet">utf8mb4</property>
+		<property name="hibernate.connection.characterEncoding">utf8</property>
+		<property name="hibernate.connection.useUnicode">true</property>
 
-        <!-- c3p0 connection pool -->
-        <property name="c3p0.initialPoolSize">2</property>
-        <property name="c3p0.minPoolSize">2</property>
-        <property name="c3p0.maxPoolSize">10</property>
-        <property name="c3p0.acquireIncrement">0</property>
-        <property name="c3p0.maxConnectionAge">300</property>
-    </session-factory>
+		<!-- c3p0 connection pool -->
+		<property name="c3p0.initialPoolSize">2</property>
+		<property name="c3p0.minPoolSize">2</property>
+		<property name="c3p0.maxPoolSize">10</property>
+		<property name="c3p0.acquireIncrement">0</property>
+		<property name="c3p0.maxConnectionAge">300</property>
+
+		<mapping class="br.com.reserva.model.Usuario" />
+		<mapping class="br.com.reserva.model.Sala" />
+		<mapping class="br.com.reserva.model.Recurso" />
+		<mapping class="br.com.reserva.model.SerieReserva" />
+		<mapping class="br.com.reserva.model.Reserva" />
+		<mapping class="br.com.reserva.model.Bloqueio" />
+	</session-factory>
 </hibernate-configuration>
