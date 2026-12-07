@@ -1,17 +1,81 @@
 # AGENTS.md — Reserva de Salas (`fundamento-mysql`)
 
 ## 1. Princípio de Simplicidade (Ponytail)
-- Construir a **menor solução completa** que atenda às regras **RN01–RN14**, sem abstrações especulativas, sem wrappers desnecessários e sem frameworks extras.
-- Stack fixa: **Java 17**, **Servlet 4.0**, **JSP + JSTL**, **HTML/CSS/JS puro (sem build)**, **Hibernate 5.6**, **Flyway**, **MySQL 8**, **BCrypt (`jbcrypt`)**, **Gson** e **JUnit 5 + Testcontainers**.
+- Construir a **menor solução completa** que atenda às regras **RN01–RN14** (seção 5), sem abstrações especulativas, sem wrappers desnecessários e sem frameworks extras.
+- Stack fixa: **Java 17**, **Servlet 4.0**, **JSP + JSTL**, **HTML/CSS/JS puro (sem build)**, **Hibernate 5.6** (pool c3p0), **MySQL 8** e **JUnit 5 + Testcontainers**.
+- **Fora do escopo:** login/autenticação com senha (sem BCrypt) e Flyway.
 
 ## 2. Divisão de Trabalho
 - **Frontend (JSP, JSTL, HTML, CSS, JS puro):** implementado 100% pelo agente.
 - **Backend (Java 17, DAO, Service, Servlet, Filter, Testes):** ensino guiado passo a passo antes/durante a implementação.
 
 ## 3. Convenções Obrigatórias
-- **Nomes em PT-BR no domínio:** seguir os nomes do documento de requisitos (`Usuario`, `Perfil`, `Sala`, `Recurso`, `Reserva`, `StatusReserva`, `TipoRecorrencia`, `Bloqueio`, `HistoricoReserva`) e suas tabelas/colunas (`usuario`, `sala`, `recurso`, `sala_recurso`, `reserva`, `bloqueio`, `historico_reserva`).
-- **Pacotes:** `br.com.model`, `br.com.dao`, `br.com.service`, `br.com.config`, `br.com.servlet`, `br.com.filter`.
-- **Banco e Migrações:** schema `reserva_salas`, versionado via Flyway (`src/main/resources/db/migration/V1__schema_inicial.sql`, `V2__seed_dados.sql`), Hibernate configurado com `hibernate.hbm2ddl.auto=validate` e `hibernate.jdbc.time_zone=UTC`.
-- **Datas e Fusos:** usar apenas `java.time` (`Instant`, `LocalTime`, `LocalDate`, `ZonedDateTime`) e `Clock` injetável nos services. Proibido `java.util.Date` e `Calendar`. Persistir horários em UTC e validar funcionamento/recorrência no `ZoneId` da sala.
-- **Concorrência:** Lock pessimista na linha da sala (`LockModeType.PESSIMISTIC_WRITE`) antes de checar sobreposição e inserir reserva, validado por teste de 20 threads com `CountDownLatch` em MySQL real (Testcontainers).
-- **Ciclo de vida e RN14:** job a cada 1 minuto (`ScheduledExecutorService` em `ServletContextListener`) com `UPDATE` condicional idempotente para `NAO_COMPARECEU` / `CONCLUIDA`; bloqueios (RN14) registram cancelamento em `HistoricoReserva` e log (sem envio real de e-mail).
+- **Nomes em PT-BR no domínio** (classes, campos, métodos e colunas): `Usuario`, `Perfil`, `Sala`, `Recurso`, `Reserva`, `SerieReserva`, `StatusReserva`, `TipoRecorrencia`, `Bloqueio` e tabelas `usuario`, `sala`, `recurso`, `sala_recurso`, `serie_reserva`, `reserva`, `bloqueio`.
+- **Pacotes:** entidades em `br.com.reserva.model`; `HibernateUtils` em `br.com.config`; demais camadas em `br.com.reserva.dao`, `br.com.reserva.service`, `br.com.reserva.servlet`, `br.com.reserva.filter`.
+- **Banco:** schema `reserva_salas`, criado pelo script SQL em `docker/init/` (executado pelo container MySQL na primeira subida). Hibernate com `hibernate.hbm2ddl.auto=validate` e `hibernate.jdbc.time_zone=UTC`: toda mudança de entidade exige ajustar o script.
+- **Datas e Fusos:** usar apenas `java.time` (`Instant`, `LocalTime`, `LocalDate`, `ZonedDateTime`, `DayOfWeek`) e `Clock` injetável nos services. Proibido `java.util.Date` e `Calendar`. Persistir horários em UTC e validar funcionamento/recorrência no `ZoneId` da sala.
+- **Concorrência:** lock pessimista na linha da sala (`LockModeType.PESSIMISTIC_WRITE`) antes de checar sobreposição e inserir reserva, validado por teste de 20 threads com `CountDownLatch` em MySQL real (Testcontainers).
+- **Ciclo de vida (RN09):** job a cada 1 minuto (`ScheduledExecutorService` em `ServletContextListener`) com `UPDATE` condicional idempotente para `NAO_COMPARECEU` / `CONCLUIDA`.
+- **Notificações (RN14):** apenas registradas em log (sem envio real de e-mail).
+
+---
+
+# Projeto: Reserva de Salas
+
+> Projeto de desenvolvimento para programador **pleno**, construído sobre o projeto-base `java-mysql-fundamentos`.
+
+## 4. Visão
+
+Um sistema web em que funcionários reservam salas de reunião por horário. Há regras de conflito, reservas recorrentes e liberação automática de sala quando ninguém aparece.
+
+O valor didático está em dois problemas que **parecem fáceis e não são**:
+
+- **Concorrência:** duas pessoas clicando em "reservar" para o mesmo horário no mesmo segundo.
+- **Datas:** intervalos, fusos horários e recorrência ("toda terça às 10h").
+
+**Stack:** a mesma do projeto-base (Servlet, JSP, Hibernate 5.6 e MySQL 8), agora com Java 17.
+
+### Perfis de usuário
+
+| Perfil | Pode |
+|---|---|
+| **Colaborador** | Ver a agenda das salas, reservar, editar e cancelar **as próprias** reservas, fazer check-in |
+| **Administrador** | Cadastrar salas e recursos, bloquear sala para manutenção, cancelar qualquer reserva, ver relatórios |
+
+## 5. Regras de negócio
+
+Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste automatizado.**
+
+### Intervalos
+
+- **RN01:** Toda reserva é um intervalo **semiaberto** `[início, fim)`. Uma reserva das 10:00 às 11:00 e outra das 11:00 às 12:00 **não** conflitam.
+- **RN02:** Duas reservas conflitam quando `inicioA < fimB` **e** `fimA > inicioB`, na mesma sala. Essa é a única fórmula de sobreposição aceita.
+- **RN03:** Horários em múltiplos de 15 minutos, com duração mínima de 15 minutos e máxima de 4 horas.
+- **RN04:** Reservas só dentro do horário de funcionamento da sala (por exemplo, seg–sex, 07:00–20:00).
+- **RN05:** Antecedência máxima de 60 dias; não é possível reservar no passado.
+
+### Capacidade e recursos
+
+- **RN06:** O número de participantes não pode passar da capacidade da sala.
+- **RN07:** A busca permite filtrar por recurso (projetor, TV, videoconferência) e por capacidade mínima.
+
+### Ciclo de vida da reserva
+
+- **RN08:** Os estados possíveis são:
+  - `CONFIRMADA → EM_USO → CONCLUIDA`
+  - `CONFIRMADA → CANCELADA`
+  - `CONFIRMADA → NAO_COMPARECEU`
+
+  Qualquer transição fora dessas é rejeitada.
+- **RN09:** **Check-in obrigatório.** Se ninguém fizer check-in até 15 minutos depois do início, a reserva vira `NAO_COMPARECEU` e a sala fica livre no resto do horário.
+- **RN10:** Só se cancela antes do início. Reservas canceladas e de quem não compareceu deixam de bloquear o horário.
+
+### Recorrência
+
+- **RN11:** Uma reserva pode se repetir diariamente, semanalmente (em dias escolhidos) ou mensalmente, até uma data final, respeitando a RN05.
+- **RN12:** Ao criar uma série, **todas** as ocorrências são validadas. Se alguma conflitar, o sistema mostra quais conflitam e o usuário escolhe entre cancelar tudo ou criar só as livres. Nunca há criação parcial silenciosa.
+- **RN13:** Editar ou cancelar uma ocorrência oferece três opções: *só esta*, *esta e as seguintes* ou *todas*.
+
+### Bloqueios administrativos
+
+- **RN14:** Um administrador pode bloquear uma sala por um período (manutenção). Se já houver reservas nesse período, ele vê a lista antes de confirmar; ao confirmar, elas são canceladas e os donos, notificados.

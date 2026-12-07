@@ -7,11 +7,11 @@ import javax.persistence.AttributeConverter;
 public class ZoneIdConverter implements AttributeConverter<ZoneId, String> {
     @Override
     public String convertToDatabaseColumn(ZoneId zona) {
-		return zona.getId().toString();
+		return zona ==  null ? null : zona.getId();
     }
 
     @Override
     public ZoneId convertToEntityAttribute(String texto) {
-		return ZoneId.of(texto);
+		return texto == null ? null : ZoneId.of(texto);
     }
 }

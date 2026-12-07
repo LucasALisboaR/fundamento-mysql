@@ -19,10 +19,10 @@ public class Reserva extends BaseEntity {
 	private String titulo;
 
 	@Column(name = "inicio_utc", nullable = false)
-	private Instant inicio;
+	private Instant inicioUtc;
 
 	@Column(name = "fim_utc", nullable = false)
-	private Instant fim;
+	private Instant fimUtc;
 
 	@Column(nullable = false)
 	private Integer participantes;
@@ -49,11 +49,11 @@ public class Reserva extends BaseEntity {
 	public Reserva() {
 	}
 
-	public Reserva(String titulo, Instant inicio, Instant fim, Integer participantes, StatusReserva status,
+	public Reserva(String titulo, Instant inicioUtc, Instant fimUtc, Integer participantes, StatusReserva status,
 			Instant checkinEm, Sala sala, Usuario usuario, SerieReserva serie) {
 		this.titulo = titulo;
-		this.inicio = inicio;
-		this.fim = fim;
+		this.inicioUtc = inicioUtc;
+		this.fimUtc = fimUtc;
 		this.participantes = participantes;
 		this.status = status;
 		this.checkinEm = checkinEm;
@@ -70,20 +70,20 @@ public class Reserva extends BaseEntity {
 		this.titulo = titulo;
 	}
 
-	public Instant getInicio() {
-		return inicio;
+	public Instant getInicioUtc() {
+		return inicioUtc;
 	}
 
-	public void setInicio(Instant inicio) {
-		this.inicio = inicio;
+	public void setInicioUtc(Instant inicioUtc) {
+		this.inicioUtc = inicioUtc;
 	}
 
-	public Instant getFim() {
-		return fim;
+	public Instant getFimUtc() {
+		return fimUtc;
 	}
 
-	public void setFim(Instant fim) {
-		this.fim = fim;
+	public void setFimUtc(Instant fimUtc) {
+		this.fimUtc = fimUtc;
 	}
 
 	public Integer getParticipantes() {

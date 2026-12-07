@@ -24,11 +24,10 @@
 		<property name="hibernate.connection.useUnicode">true</property>
 
 		<!-- c3p0 connection pool -->
-		<property name="c3p0.initialPoolSize">2</property>
-		<property name="c3p0.minPoolSize">2</property>
-		<property name="c3p0.maxPoolSize">10</property>
-		<property name="c3p0.acquireIncrement">0</property>
-		<property name="c3p0.maxConnectionAge">300</property>
+		<property name="hibernate.c3p0.min_size">2</property>
+		<property name="hibernate.c3p0.max_size">25</property>
+		<property name="hibernate.c3p0.acquire_increment">1</property>
+		<property name="hibernate.c3p0.timeout">300</property>
 
 		<mapping class="br.com.reserva.model.Usuario" />
 		<mapping class="br.com.reserva.model.Sala" />

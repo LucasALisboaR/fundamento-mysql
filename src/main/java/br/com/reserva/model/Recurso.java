@@ -9,21 +9,21 @@ import javax.persistence.Table;
 public class Recurso extends BaseEntity {
 
 	@Column(length = 80, nullable = false, unique = true)
-	private String name;
+	private String nome;
 
 	public Recurso() {
 	}
 
-	public Recurso(String name) {
-		this.name = name;
+	public Recurso(String nome) {
+		this.nome = nome;
 	}
 
-	public String getName() {
-		return name;
+	public String getNome() {
+		return nome;
 	}
 
-	public void setName(String name) {
-		this.name = name;
+	public void setNome(String nome) {
+		this.nome = nome;
 	}
 
 }

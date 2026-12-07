@@ -2,6 +2,7 @@ package br.com.reserva.model;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -10,6 +11,7 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.EnumType;
 import javax.persistence.Enumerated;
+import javax.persistence.FetchType;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 import javax.persistence.PostLoad;
@@ -26,7 +28,7 @@ public class SerieReserva extends BaseEntity {
 	@Column(nullable = false, length = 10)
 	private TipoRecorrencia tipo;
 
-	@Column(name = "dias_semana", nullable = false, length = 60)
+	@Column(name = "dias_semana", length = 60)
 	private String diasSemanaTexto;
 	
 	@Transient
@@ -35,7 +37,7 @@ public class SerieReserva extends BaseEntity {
 	@Column(name = "data_fim", nullable = false)
 	private LocalDate dataFim;
 	
-	@ManyToOne
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "usuario_id", nullable = false)
 	private Usuario usuario;
 	
@@ -43,19 +45,10 @@ public class SerieReserva extends BaseEntity {
 	public SerieReserva() {
 	}
 
-	public SerieReserva(TipoRecorrencia tipo, String diasSemana, LocalDate dataFim,
-			Usuario usuario) {
+	public SerieReserva(TipoRecorrencia tipo, LocalDate dataFim, Usuario usuario) {
 		this.tipo = tipo;
 		this.dataFim = dataFim;
 		this.usuario = usuario;
-	}
-	
-	@PrePersist
-	@PreUpdate
-	private void antesDeGravar() {
-		diasSemanaTexto = diasSemana.stream()
-	            .map(DayOfWeek::name)
-	            .collect(Collectors.joining(","));
 	}
 
 	@PostLoad
@@ -67,6 +60,13 @@ public class SerieReserva extends BaseEntity {
 	        }
 	    }
 	}
+	
+	@PrePersist
+	private void atualizarTexto() {
+		diasSemanaTexto = diasSemana.stream()
+	            .map(DayOfWeek::name)
+	            .collect(Collectors.joining(","));
+	}
 
 	public TipoRecorrencia getTipo() {
 		return tipo;
@@ -77,15 +77,17 @@ public class SerieReserva extends BaseEntity {
 	}
 
 	public Set<DayOfWeek> getDiasSemana() {
-		return diasSemana;
+		return Collections.unmodifiableSet(diasSemana);
 	}
 
 	public void addDiaSemana(DayOfWeek dia) {
 		this.diasSemana.add(dia);
+		atualizarTexto();
 	}
 
 	public void removeDiaSemana(DayOfWeek dia) {
 		this.diasSemana.remove(dia);
+		atualizarTexto();
 	}
 
 	public LocalDate getDataFim() {

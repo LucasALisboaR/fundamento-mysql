@@ -3,6 +3,7 @@ package br.com.reserva.model;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -16,7 +17,6 @@ import javax.persistence.JoinTable;
 import javax.persistence.ManyToMany;
 import javax.persistence.PostLoad;
 import javax.persistence.PrePersist;
-import javax.persistence.PreUpdate;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 
@@ -30,14 +30,14 @@ public class Sala extends BaseEntity {
 	@Column(nullable = false)
 	private Integer capacidade;
 
-	@Column(name = "fuso_horario")
+	@Column(name = "fuso_horario", nullable = false)
 	@Convert(converter = ZoneIdConverter.class)
 	private ZoneId fuso;
 
-	@Column(name = "hora_abertura")
+	@Column(name = "hora_abertura", nullable = false)
 	private LocalTime abertura;
 
-	@Column(name = "hora_fechamento")
+	@Column(name = "hora_fechamento", nullable = false)
 	private LocalTime fechamento;
 
 	
@@ -62,14 +62,6 @@ public class Sala extends BaseEntity {
 		this.abertura = abertura;
 		this.fechamento = fechamento;
 	}
-	
-	@PrePersist
-	@PreUpdate
-	private void antesDeGravar() {
-	    diasFuncionamentoTexto = diasFuncionamento.stream()
-	            .map(DayOfWeek::name)
-	            .collect(Collectors.joining(","));
-	}
 
 	@PostLoad
 	private void depoisDeLer() {
@@ -79,6 +71,13 @@ public class Sala extends BaseEntity {
 	            diasFuncionamento.add(DayOfWeek.valueOf(nome));
 	        }
 	    }
+	}
+	
+	@PrePersist
+	private void atualizarTexto() {
+		diasFuncionamentoTexto = diasFuncionamento.stream()
+	            .map(DayOfWeek::name)
+	            .collect(Collectors.joining(","));
 	}
 
 	public String getNome() {
@@ -97,7 +96,7 @@ public class Sala extends BaseEntity {
 		this.capacidade = capacidade;
 	}
 
-	public Boolean validateCapacidade() {
+	public boolean validarCapacidade() {
 		return capacidade != null && capacidade > 0;
 	}
 
@@ -125,32 +124,34 @@ public class Sala extends BaseEntity {
 		this.fechamento = fechamento;
 	}
 
-	public boolean validadeAberturaEFechamento() {
+	public boolean validarAberturaEFechamento() {
 		boolean hasValue = abertura != null && fechamento != null;
 		return hasValue && fechamento.isAfter(abertura);
 	}
 	
 	public Set<DayOfWeek> getDiasFuncionamento() {
-		return diasFuncionamento;
+		return Collections.unmodifiableSet(diasFuncionamento);
 	}
 
 	public void addDiaFuncionamento(DayOfWeek dia) {
 		this.diasFuncionamento.add(dia);
+		atualizarTexto();
 	}
 	
 	public void removeDiaFuncionamento(DayOfWeek dia) {
 		this.diasFuncionamento.remove(dia);
+		atualizarTexto();
 	}
 	
 	public Set<Recurso> getRecursos() {
-		return recursos;
+		return Collections.unmodifiableSet(recursos);
 	}
 
 	public void addRecurso(Recurso recurso) {
 		this.recursos.add(recurso);
 	}
 	
-	public void removeRecuso(Recurso recurso) {
+	public void removeRecurso(Recurso recurso) {
 		this.recursos.remove(recurso);
 	}
 

@@ -15,7 +15,7 @@ public abstract class BaseEntity {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	@Column(unique = true, nullable = false)
+	@Column(nullable = false)
 	protected Long id;
 
 	public BaseEntity() {
