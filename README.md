@@ -48,7 +48,7 @@ O banco é criado automaticamente pelo Docker, a partir do script em `docker/ini
 Crie o arquivo `.env` na raiz do projeto, ao lado do `docker-compose.yml`:
 
 ```
-MYSQL_ROOT_PASSWORD=vertrigo
+MYSQL_ROOT_PASSWORD=seu_senha
 ```
 
 O `.env` não vai para o Git (ele está no `.gitignore`).
@@ -85,8 +85,6 @@ A conexão com o banco fica em `src/main/resources/hibernate.cfg.xml`:
 - Senha: definida diretamente no arquivo
 
 **Regra importante:** a senha do `hibernate.cfg.xml` precisa ser igual à senha do `.env`. Se forem diferentes, a aplicação não conecta.
-
-Para não precisar trocar a senha ao mudar de máquina, use o mesmo valor nos dois lugares. No trabalho e em casa, ambos podem ser `vertrigo`.
 
 > **Limitação conhecida:** a senha está versionada no `hibernate.cfg.xml`. Isso é aceitável apenas porque o banco roda localmente, para estudo. Não use essa configuração em ambiente real.
 
