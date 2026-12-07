@@ -1,4 +1,4 @@
-package br.com.reservas.model;
+package br.com.reserva.model;
 
 public enum TipoRecorrencia {
 	DIARIA, SEMANAL, MENSAL

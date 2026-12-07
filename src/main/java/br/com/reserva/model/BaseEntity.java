@@ -1,4 +1,4 @@
-package br.com.reservas.model;
+package br.com.reserva.model;
 
 import java.util.Objects;
 
