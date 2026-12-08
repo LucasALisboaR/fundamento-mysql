@@ -319,13 +319,10 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 	}
 
 	//EDITAR
-
-	// Converte um horário LOCAL de SP em Instant (o editar recebe Instant, não texto)
 	private Instant horario(String local) {
 		return LocalDateTime.parse(local).atZone(SP).toInstant();
 	}
 
-	// Segunda sala, igual à do @BeforeEach, para os testes de troca de sala
 	private Sala gravarSala(String nome) {
 		Sala s = new Sala(nome, 10, SP, LocalTime.of(7, 0), LocalTime.of(20, 0));
 		for (DayOfWeek dia : EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)) {
@@ -339,8 +336,6 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 		return s;
 	}
 
-	// Lê só o id da sala da reserva, direto no banco (a sala é LAZY: com a sessão
-	// fechada, navegar reserva.getSala() pode falhar; a consulta evita isso)
 	private Long salaIdNoBanco(Long reservaId) {
 		try (Session session = sessionFactory().openSession()) {
 			return session.createQuery("select r.sala.id from Reserva r where r.id = :id", Long.class)
@@ -348,7 +343,6 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 		}
 	}
 
-	// Confere que a reserva no banco continua exatamente como foi gravada
 	private void assertReservaInalterada(Reserva original) {
 		Reserva noBanco = reservaNoBanco(original.getId());
 		assertEquals(original.getTitulo(), noBanco.getTitulo());
@@ -368,7 +362,6 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 		Reserva noBanco = reservaNoBanco(r.getId());
 		assertEquals(horario("2026-12-08T14:00"), noBanco.getInicioUtc());
 		assertEquals(horario("2026-12-08T15:00"), noBanco.getFimUtc());
-		// editar não mexe no ciclo de vida
 		assertEquals(StatusReserva.CONFIRMADA, noBanco.getStatus());
 		assertNull(noBanco.getCheckinEm());
 	}
@@ -381,7 +374,6 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 
 		Reserva noBanco = reservaNoBanco(r.getId());
 		assertEquals("Planejamento", noBanco.getTitulo());
-		// horários não informados (null) continuam os mesmos
 		assertEquals(r.getInicioUtc(), noBanco.getInicioUtc());
 		assertEquals(r.getFimUtc(), noBanco.getFimUtc());
 	}
@@ -435,8 +427,6 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 
 	@Test
 	void moverSobrepondoElaMesmaNaoEhConflito() {
-		// 10:00–11:00 -> 10:30–11:30: o novo intervalo cruza o antigo, mas é a MESMA reserva
-		// (prova que o "r.id != :id" do existeConflito funciona)
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
 		assertDoesNotThrow(() -> service.editar(r.getId(), sala.getId(), null,
@@ -496,7 +486,6 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 	void novoHorarioInvalidoNaoAlteraNada() {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
-		// 5 horas: passa pelos sets, mas o validar recusa -> rollback desfaz os sets
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () ->
 		service.editar(r.getId(), sala.getId(), "Longa demais",
 				horario("2026-12-08T10:00"), horario("2026-12-08T15:00"), usuario));

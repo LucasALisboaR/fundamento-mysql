@@ -84,7 +84,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 ## 6. Estado atual e próximas etapas
 
-> Atualizado em 08/12/2026 (após cancelar e check-in). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
+> Atualizado em 08/12/2026 (etapa 1 concluída; etapa 2 parte A em andamento). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
 
 ### Concluído
 
@@ -95,6 +95,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 | RN08 (tabela de transições) | `StatusReserva.podeIrPara` | `StatusReservaTest` |
 | RN10 (`CANCELADA`/`NAO_COMPARECEU` não bloqueiam; só cancela antes do início) | HQL `status not in (:ignorados)`; `ReservaService.cancelar` (dono ou ADMINISTRADOR; recusa se `inicio <= agora`) | `ReservaServiceIntegracaoTest` |
 | RN09 (check-in) | `ReservaService.fazerCheckin` (só o dono; janela `[inicio, inicio + LIMITE_CHECKIN)`; grava `checkinEm = agora`) | `ReservaServiceIntegracaoTest` (fronteiras 15 e 16 min) |
+| Edição (reservas próprias) | `ReservaService.editar(reservaId, salaId, titulo, novoInicio, novoFim, usuario)`: lock na sala **de destino** (`salaId` obrigatório, vem do formulário) → lock na reserva → só o dono → só `CONFIRMADA` antes do início → `set` parcial (`null`/título em branco = não altera) → `validar` → `existeConflito` | `ReservaServiceIntegracaoTest` (seção `//EDITAR`, inclui troca de sala, conflito no destino e "mover sobre ela mesma") |
 | Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeConflito` → `persist` | 20 threads + `CountDownLatch` |
 | Infra de testes | `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
 
@@ -102,17 +103,22 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 - O service abre a `Session`/transação; os DAOs recebem a `Session` e **não** capturam exceções (rollback + relançar no service).
 - O lock da sala é a **primeira** leitura da transação (snapshot do REPEATABLE READ).
 - Testes conferem a **mensagem** da `RegraNegocioException`, não só o tipo; integração confere também o estado do banco (`statusNoBanco`/`reservaNoBanco`), inclusive que **nada mudou** nos casos de erro. Cenários que o `reservar` recusaria (passado, horários quebrados) são montados com o helper `gravar`.
-- Mudança de status de uma reserva existente: lock na **própria reserva** (`ReservaDAO.buscaUmETravaReserva`) como primeira leitura; criar/editar intervalo: lock na **sala**.
+- Mudança de status de uma reserva existente: lock na **própria reserva** (`ReservaDAO.buscaUmETravaReserva`) como primeira leitura; criar/editar intervalo: lock na **sala de destino** (onde um conflito pode nascer; a sala de origem só libera horário e não precisa de lock).
+- Ordem de locks sempre **sala → reserva** (evita deadlock com o RN14, que também trava a sala antes das reservas).
 - Ordem das checagens: **existe → permissão → horário → transição (`podeIrPara`)** — quem não tem permissão não recebe pistas sobre a reserva.
 
 **Decisões de interpretação das regras:**
 - **RN09 — janela do check-in:** o minuto 15 inteiro ainda vale (reserva às 10:00 aceita check-in até 10:15:59). Constante única `LIMITE_CHECKIN = 16 min` no `ReservaService`; o job da etapa 2 deve usar **a mesma constante** (`NAO_COMPARECEU` quando `inicio + LIMITE_CHECKIN <= agora`), para não haver sobreposição nem buraco entre as regras.
-- **Check-in só pelo dono**, inclusive para ADMINISTRADOR (check-in prova presença; a tabela de perfis não dá esse poder ao admin).
+- **Check-in e edição só pelo dono**, inclusive para ADMINISTRADOR (check-in prova presença; a tabela de perfis só dá ao admin o poder de **cancelar** qualquer reserva).
+- **Edição:** só reservas `CONFIRMADA` que ainda não começaram (`EM_USO`, `CANCELADA`, `CONCLUIDA`, `NAO_COMPARECEU` são imutáveis); campos editáveis: título, sala e horário.
 
 ### Próximas etapas (nesta ordem)
 
-1. **Ciclo de vida (RN08, RN09 check-in, RN10):** ✅ `cancelar`, ✅ `fazerCheckin`. **Falta:** `editar` (só o dono, só `CONFIRMADA` e antes do início; `validar` + `existeConflito` — que já ignora o próprio id — com lock na sala).
-2. **Job RN09:** `ServletContextListener` + `ScheduledExecutorService` (1 min) com `UPDATE` condicional idempotente: `CONFIRMADA` e `inicio + LIMITE_CHECKIN <= agora` → `NAO_COMPARECEU`; `EM_USO` e `fim <= agora` → `CONCLUIDA`. Lógica testável com `Clock`, separada do listener.
+1. ✅ **Ciclo de vida (RN08, RN09 check-in, RN10):** `cancelar`, `fazerCheckin`, `editar`.
+2. 🟡 **Job RN09** — `UPDATE` condicional idempotente: `CONFIRMADA` e `inicioUtc <= agora - LIMITE_CHECKIN` → `NAO_COMPARECEU`; `EM_USO` e `fimUtc <= agora` → `CONCLUIDA`. Sem lock explícito: o próprio `UPDATE` trava as linhas e reavalia o `WHERE` após um check-in concorrente.
+   - **Parte A (lógica) — em andamento, parada em 08/12:** feitos `ReservaDAO.marcarNaoCompareceu` / `marcarConcluidas` (SQL no DAO; o cálculo com `LIMITE_CHECKIN` fica no service) e `ReservaService.processarCicloDeVida()` (retorna o total alterado).
+     - **Retomar por aqui:** (1) `processarCicloDeVida()` ainda **não fecha a sessão nem faz rollback** — aplicar o padrão `try (Session ...)` + `try/catch` com rollback (sem isso o job vaza 1 conexão por minuto e esgota o pool do c3p0); (2) renomear o parâmetro de `marcarNaoCompareceu` de `agora` para `limite`; (3) testes de integração, `clock` = 07/12 09:00: `CONFIRMADA` iniciada às 08:44 → `NAO_COMPARECEU`; iniciada às 08:45 → continua `CONFIRMADA` (fronteira casada com o check-in); `EM_USO` 08:00–09:00 → `CONCLUIDA`; `EM_USO` 08:00–09:30 → continua `EM_USO`; rodar duas vezes → a segunda retorna 0 (idempotência).
+   - **Parte B (pendente):** `ServletContextListener` + `ScheduledExecutorService` (1 min) chamando `processarCicloDeVida()`; desligar o executor no `contextDestroyed`.
 3. **Bloqueios (RN14):** prévia das reservas afetadas → confirmar (trava a sala, cria `Bloqueio`, cancela reservas, notifica em log). **Lacuna atual:** `reservar` ainda não checa `bloqueio` — incluir.
 4. **Recorrência (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
 5. **Busca (RN07):** salas por recurso e capacidade mínima (e disponibilidade no horário).

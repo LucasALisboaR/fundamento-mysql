@@ -1,5 +1,6 @@
 package br.com.reserva.dao;
 
+import java.time.Instant;
 import java.util.List;
 
 import javax.persistence.LockModeType;
@@ -22,11 +23,10 @@ public class ReservaDAO {
 
 		return resultList;
 	}
-	
+
 	public Reserva buscaUmETravaReserva(Session session, Long id) {
 		return session.find(Reserva.class, id, LockModeType.PESSIMISTIC_WRITE);
 	}
-
 
 	public boolean existeConflito(Session session, Reserva reserva) {
 		String hql = "SELECT COUNT(r) FROM Reserva r " + "WHERE r.sala.id = :salaId " + "AND r.inicioUtc < :fim "
@@ -47,5 +47,22 @@ public class ReservaDAO {
 		Long totalConflitos = query.getSingleResult();
 
 		return totalConflitos > 0;
+	}
+
+	public int marcarNaoCompareceu(Session session, Instant limite) {
+
+		return session
+				.createQuery(
+						"update Reserva r set r.status = :novo " + "where r.status = :atual and r.inicioUtc <= :limite")
+				.setParameter("novo", StatusReserva.NAO_COMPARECEU).setParameter("atual", StatusReserva.CONFIRMADA)
+				.setParameter("limite", limite).executeUpdate();
+	}
+
+	public int marcarConcluidas(Session session, Instant agora) {
+		return session
+				.createQuery(
+						"update Reserva r set r.status = :novo " + "where r.status = :atual and r.fimUtc <= :agora")
+				.setParameter("novo", StatusReserva.CONCLUIDA).setParameter("atual", StatusReserva.EM_USO)
+				.setParameter("agora", agora).executeUpdate();
 	}
 }
