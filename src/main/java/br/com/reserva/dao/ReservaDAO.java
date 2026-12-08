@@ -1,0 +1,44 @@
+package br.com.reserva.dao;
+
+import java.util.List;
+
+import org.hibernate.Session;
+import org.hibernate.query.Query;
+
+import br.com.reserva.model.Reserva;
+import br.com.reserva.model.StatusReserva;
+
+public class ReservaDAO {
+
+	public Reserva buscarPorId(Session session, Long id) {
+		return session.find(Reserva.class, id);
+	}
+
+	public List<Reserva> buscarTodas(Session session) {
+		Query<Reserva> query = session.createQuery("from Reserva", Reserva.class);
+		List<Reserva> resultList = query.list();
+
+		return resultList;
+	}
+
+	public boolean existeConflito(Session session, Reserva reserva) {
+		String hql = "SELECT COUNT(r) FROM Reserva r " + "WHERE r.sala.id = :salaId " + "AND r.inicioUtc < :fim "
+				+ "AND r.fimUtc > :inicio " + "AND r.status not in (:ignorados)";
+
+		if (reserva.getId() != null) {
+			hql += " AND r.id != :id";
+		}
+
+		var query = session.createQuery(hql, Long.class).setParameter("salaId", reserva.getSala().getId())
+				.setParameter("inicio", reserva.getInicioUtc()).setParameter("fim", reserva.getFimUtc())
+				.setParameter("ignorados", List.of(StatusReserva.CANCELADA, StatusReserva.NAO_COMPARECEU));
+
+		if (reserva.getId() != null) {
+			query.setParameter("id", reserva.getId());
+		}
+
+		Long totalConflitos = query.getSingleResult();
+
+		return totalConflitos > 0;
+	}
+}

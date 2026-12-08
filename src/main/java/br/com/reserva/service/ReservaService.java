@@ -8,6 +8,12 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+
+import br.com.config.HibernateUtils;
+import br.com.reserva.dao.ReservaDAO;
+import br.com.reserva.dao.SalaDAO;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 
@@ -16,6 +22,9 @@ public class ReservaService {
 	private static final Duration DURACAO_MINIMA = Duration.ofMinutes(15);
 	private static final Duration DURACAO_MAXIMA = Duration.ofHours(4);
 	private final Clock clock;
+
+	private final SalaDAO sDAO = new SalaDAO();
+	private final ReservaDAO rDAO = new ReservaDAO();
 
 	public ReservaService(Clock clock) {
 		this.clock = clock;
@@ -73,10 +82,41 @@ public class ReservaService {
 		if (!temParticipante) {
 			throw new RegraNegocioException("A reserva deve possuir pelo menos 1 participante.");
 		}
-		
+
 		if (participantes > sala.getCapacidade()) {
 			throw new RegraNegocioException("O número de participantes execede a capacidade da sala.");
 		}
+	}
+
+	public void reservar(Reserva reserva) {
+		validar(reserva);
+		try (Session session = openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+				
+				Long salaId = reserva.getSala().getId();
+				Sala sala = sDAO.buscaUmETravaSala(session, salaId);
+				if (sala == null) {
+					throw new RegraNegocioException("A sala da reserva não existe.");					
+				}
+				
+				if (rDAO.existeConflito(session, reserva)) {
+					throw new RegraNegocioException("Não foi possível reservar, houve um conflito");					
+				}
+				
+				session.persist(reserva);
+				
+				tx.commit();
+			} catch (RuntimeException e) {
+				tx.rollback();
+				throw e;
+			}
+		}
+	}
+
+	private Session openSession() {
+		Session session = HibernateUtils.getSessionFactory().openSession();
+		return session;
 	}
 
 	private boolean emMultiploDe15(Instant instante, ZoneId fusoSala) {

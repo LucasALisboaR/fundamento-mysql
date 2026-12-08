@@ -9,7 +9,14 @@ public class HibernateUtils {
     static {
         try {
         	Configuration configuration = new Configuration().configure("hibernate.cfg.xml");
-        	        	
+        	for (String chave : new String[] { "hibernate.connection.url",
+        			"hibernate.connection.username", "hibernate.connection.password" }) {
+        		String valor = System.getProperty(chave);
+        		if (valor != null) {
+        			configuration.setProperty(chave, valor);
+        		}
+        	}
+
         	sessionFactory = configuration.buildSessionFactory();
             
         } catch (Throwable ex) {
