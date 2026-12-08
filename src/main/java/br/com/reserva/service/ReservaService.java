@@ -200,6 +200,67 @@ public class ReservaService {
 		}
 	}
 	
+	public void editar(Long reservaId, Long salaId, String titulo,
+            Instant novoInicio, Instant novoFim, Usuario usuario) {
+		try (Session session = openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+				
+				if(salaId == null) {
+					throw new RegraNegocioException("A sala é obrigatório.");
+				}
+				
+				Sala sala = sDAO.buscaUmETravaSala(session, salaId);
+				if(sala == null) {
+					throw new RegraNegocioException("A sala não existe.");
+				}
+
+				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
+				if (reserva == null) {
+					throw new RegraNegocioException(RESERVA_NAO_EXISTE);					
+				}
+				
+				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+				if(!donoDaReserva) {
+					throw new RegraNegocioException("Esta operação não é permitida.");
+				}
+				
+				boolean reservaConfirmada = reserva.getStatus().equals(StatusReserva.CONFIRMADA);
+				Instant agora = clock.instant();
+				Instant inicio = reserva.getInicioUtc();
+				boolean aindaNaoComecou = inicio.isAfter(agora);
+				if(!reservaConfirmada || !aindaNaoComecou) {
+					throw new RegraNegocioException(
+						"A alteração só é permitida antes do início da reserva."
+					);
+				}
+				
+				reserva.setSala(sala);
+				
+				if(titulo != null && !titulo.isBlank()) {
+					reserva.setTitulo(titulo);
+				}
+
+				if(novoInicio != null) {
+					reserva.setInicioUtc(novoInicio);
+				}
+				
+				if(novoFim != null) {
+					reserva.setFimUtc(novoFim);
+				}
+				
+				validar(reserva);
+				if (rDAO.existeConflito(session, reserva)) {
+				    throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
+				}				
+				tx.commit();
+			} catch (RuntimeException e) {
+				tx.rollback();
+				throw e;
+			}
+		}
+	}
+	
 	private Session openSession() {
 		Session session = HibernateUtils.getSessionFactory().openSession();
 		return session;
