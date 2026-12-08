@@ -2,6 +2,8 @@ package br.com.reserva.dao;
 
 import java.util.List;
 
+import javax.persistence.LockModeType;
+
 import org.hibernate.Session;
 import org.hibernate.query.Query;
 
@@ -20,6 +22,11 @@ public class ReservaDAO {
 
 		return resultList;
 	}
+	
+	public Reserva buscaUmETravaReserva(Session session, Long id) {
+		return session.find(Reserva.class, id, LockModeType.PESSIMISTIC_WRITE);
+	}
+
 
 	public boolean existeConflito(Session session, Reserva reserva) {
 		String hql = "SELECT COUNT(r) FROM Reserva r " + "WHERE r.sala.id = :salaId " + "AND r.inicioUtc < :fim "

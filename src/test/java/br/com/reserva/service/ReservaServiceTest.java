@@ -16,9 +16,11 @@ import java.util.EnumSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
+import br.com.reserva.model.Usuario;
 
 class ReservaServiceTest {
 
@@ -132,4 +134,5 @@ class ReservaServiceTest {
 		Reserva r = reserva("2026-12-09T07:00", "2026-12-09T11:00", 10);
 		assertDoesNotThrow(() -> service.validar(r));
 	}
+	
 }

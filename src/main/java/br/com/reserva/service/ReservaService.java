@@ -14,8 +14,11 @@ import org.hibernate.Transaction;
 import br.com.config.HibernateUtils;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
+import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
+import br.com.reserva.model.StatusReserva;
+import br.com.reserva.model.Usuario;
 
 public class ReservaService {
 	private static final Duration ANTECEDENCIA_MAXIMA_DURATION = Duration.ofDays(60);
@@ -105,6 +108,45 @@ public class ReservaService {
 				}
 				
 				session.persist(reserva);
+				
+				tx.commit();
+			} catch (RuntimeException e) {
+				tx.rollback();
+				throw e;
+			}
+		}
+	}
+	
+	public void cancelar(Long reservaId, Usuario usuario){
+		try (Session session = openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+
+				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
+				if (reserva == null) {
+					throw new RegraNegocioException("A reserva não existe.");					
+				}
+				
+				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
+				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+				
+				if(!donoDaReserva && !usuarioAdm) {
+					throw new RegraNegocioException("Esta operação não é permitida.");
+				}
+				
+				Instant agora = clock.instant();
+				Instant inicio = reserva.getInicioUtc();
+				if(!inicio.isAfter(agora)) {
+					throw new RegraNegocioException(
+						"Essa reserva não pode ser cancelada aṕos o início."
+					);
+				}
+				
+				if(!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)){
+					throw new RegraNegocioException("A reserva não pode ser cancelada.");
+				}
+				
+				reserva.setStatus(StatusReserva.CANCELADA);
 				
 				tx.commit();
 			} catch (RuntimeException e) {

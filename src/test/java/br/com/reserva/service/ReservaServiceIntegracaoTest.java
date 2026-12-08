@@ -63,13 +63,37 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 		Instant fim = LocalDateTime.parse(fimLocal).atZone(SP).toInstant();
 
 		return new Reserva("Reunião", inicio, fim, 5, StatusReserva.CONFIRMADA, null, sala, usuario, null);
-
 	}
 
 	private long contarReservas() {
 		try (Session session = sessionFactory().openSession()) {
 			return session.createQuery("select count(r) from Reserva r", Long.class).getSingleResult();
 		}
+	}
+	
+	private Reserva gravar(Reserva reserva) {
+	    try (Session session = sessionFactory().openSession()) {
+	        session.beginTransaction();
+	        session.persist(reserva);
+	        session.getTransaction().commit();
+	    }
+	    return reserva;
+	}
+
+	private Usuario gravarUsuario(String nome, Perfil perfil) {
+	    Usuario u = new Usuario(nome, perfil);
+	    try (Session session = sessionFactory().openSession()) {
+	        session.beginTransaction();
+	        session.persist(u);
+	        session.getTransaction().commit();
+	    }
+	    return u;
+	}
+
+	private StatusReserva statusNoBanco(Long reservaId) {
+	    try (Session session = sessionFactory().openSession()) {
+	        return session.find(Reserva.class, reservaId).getStatus();
+	    }
 	}
 
 	@Test
@@ -99,12 +123,8 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 	void reservaCanceladaOuNCompareceuNaoBloqueiaHorarioRN10() {
 		Reserva r1 = reserva("2026-12-08T10:00", "2026-12-08T11:00");
 		r1.setStatus(StatusReserva.CANCELADA);
-
-		try (Session session = sessionFactory().openSession()) {
-			session.beginTransaction();
-			session.persist(r1);
-			session.getTransaction().commit();
-		}
+		
+		gravar(r1);
 
 		Reserva r2 = reserva("2026-12-08T10:00", "2026-12-08T11:00");
 
@@ -145,11 +165,73 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 
 		executor.shutdown();
 		assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS), "As threads não terminaram a tempo");
-		
+
 		assertEquals(1, sucessos.get());
 		assertEquals(19, conflitos.get());
 		assertEquals(0, outrosErros.get());
 		assertEquals(1L, contarReservas());
 	}
+	
+	@Test
+	void donoCancelaAPropriaReservaAntesDoInicio() {
+	    Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
+
+	    service.cancelar(r.getId(), usuario);
+
+	    assertEquals(StatusReserva.CANCELADA, statusNoBanco(r.getId()));
+	}
+	
+	@Test
+	void outroUsuarioAdmCancelaAReserva() {
+	    Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
+	    Usuario u2 = gravarUsuario("Tester", Perfil.ADMINISTRADOR);
+
+	    service.cancelar(r.getId(), u2);
+
+	    assertEquals(StatusReserva.CANCELADA, statusNoBanco(r.getId()));
+	}
+	
+	@Test
+	void outroUsuarioNAdmTentaCancelarReserva() {
+	    Reserva r = gravar(reserva("2026-12-08T11:00", "2026-12-08T12:00"));
+	    Usuario u2 = gravarUsuario("Tester", Perfil.COLABORADOR);
+
+		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(r.getId(), u2));
+		assertEquals("Esta operação não é permitida.", e.getMessage());
+		assertEquals(StatusReserva.CONFIRMADA, statusNoBanco(r.getId()));
+	}
+	
+	@Test
+	void donoTentaCancelarAPropriaReservaDepoisDoInicio() {
+	    Reserva r = gravar(reserva("2026-12-07T08:00", "2026-12-07T09:00"));
+
+		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(r.getId(), usuario));
+		assertEquals("Essa reserva não pode ser cancelada aṕos o início.", e.getMessage());
+	}
+	
+	@Test
+	void nCancelaExatamenteNoInicio() {
+	    Reserva r = gravar(reserva("2026-12-07T09:00", "2026-12-07T10:00"));
+
+	    RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(r.getId(), usuario));
+		assertEquals("Essa reserva não pode ser cancelada aṕos o início.", e.getMessage());
+	}
+	
+	@Test
+	void nCancelaDuasVezes() {
+	    Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
+	    
+	    service.cancelar(r.getId(), usuario);
+
+	    RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(r.getId(), usuario));
+		assertEquals("A reserva não pode ser cancelada.", e.getMessage());
+	}
+	
+	@Test
+	void reservaNExiste() {	    
+	    RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(999999L, usuario));
+		assertEquals("A reserva não existe.", e.getMessage());
+	}
+	
 
 }
