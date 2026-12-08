@@ -79,3 +79,38 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 ### Bloqueios administrativos
 
 - **RN14:** Um administrador pode bloquear uma sala por um período (manutenção). Se já houver reservas nesse período, ele vê a lista antes de confirmar; ao confirmar, elas são canceladas e os donos, notificados.
+
+---
+
+## 6. Estado atual e próximas etapas
+
+> Atualizado em 08/12/2026. **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
+
+### Concluído
+
+| Regra / requisito | Onde | Testes |
+|---|---|---|
+| RN01, RN02 (semiaberto, fórmula de conflito) | `ReservaDAO.existeConflito` (HQL ignora a própria reserva pelo id) | `ReservaServiceIntegracaoTest` |
+| RN03–RN06 (múltiplos de 15, duração ≤ 4h, funcionamento no fuso da sala, passado/60 dias, capacidade) | `ReservaService.validar` | `ReservaServiceTest` (unitário, `Clock` fixo, assert de mensagem) |
+| RN08 (tabela de transições) | `StatusReserva.podeIrPara` | `StatusReservaTest` |
+| RN10 (parcial: `CANCELADA`/`NAO_COMPARECEU` não bloqueiam) | HQL `status not in (:ignorados)` | `ReservaServiceIntegracaoTest` |
+| Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeConflito` → `persist` | 20 threads + `CountDownLatch` |
+| Infra de testes | `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
+
+**Padrões já adotados (seguir nas próximas etapas):**
+- O service abre a `Session`/transação; os DAOs recebem a `Session` e **não** capturam exceções (rollback + relançar no service).
+- O lock da sala é a **primeira** leitura da transação (snapshot do REPEATABLE READ).
+- Testes conferem a **mensagem** da `RegraNegocioException`, não só o tipo; integração confere também o estado do banco.
+
+### Próximas etapas (nesta ordem)
+
+1. **Ciclo de vida (RN08, RN09 check-in, RN10 completa):** `cancelar` (só antes do início; dono ou ADMINISTRADOR), `fazerCheckin` (do início até início + 15 min), `editar` (próprias reservas; `validar` + `existeConflito` com lock). Todas as mudanças de status via `podeIrPara`.
+2. **Job RN09:** `ServletContextListener` + `ScheduledExecutorService` (1 min) com `UPDATE` condicional idempotente: `CONFIRMADA` e `inicio + 15min <= agora` → `NAO_COMPARECEU`; `EM_USO` e `fim <= agora` → `CONCLUIDA`. Lógica testável com `Clock`, separada do listener.
+3. **Bloqueios (RN14):** prévia das reservas afetadas → confirmar (trava a sala, cria `Bloqueio`, cancela reservas, notifica em log). **Lacuna atual:** `reservar` ainda não checa `bloqueio` — incluir.
+4. **Recorrência (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
+5. **Busca (RN07):** salas por recurso e capacidade mínima (e disponibilidade no horário).
+6. **Camada web (após o backend):** identificação sem senha (usuário na `HttpSession`), `Filter` de perfil para rotas de administrador, Servlets, JSPs/CSS/JS (frontend feito pelo agente), cadastro de salas/recursos e relatórios.
+
+### Limpezas pendentes
+- Remover os arquivos herdados do projeto-base: `br.com.TaskServlet`, `br.com.dao.TaskDAO`, `br.com.model.Task`, `tasks.jsp` e `index2.jsp`.
+- Tirar a senha do MySQL de dentro do `hibernate.cfg.xml` (ler de variável de ambiente/propriedade, como já fazem os testes).

@@ -101,7 +101,7 @@ public class ReservaService {
 				}
 				
 				if (rDAO.existeConflito(session, reserva)) {
-					throw new RegraNegocioException("Não foi possível reservar, houve um conflito");					
+					throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");					
 				}
 				
 				session.persist(reserva);

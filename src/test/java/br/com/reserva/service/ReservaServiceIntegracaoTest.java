@@ -1,0 +1,155 @@
+package br.com.reserva.service;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.hibernate.Session;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import br.com.reserva.IntegracaoMySqlTest;
+import br.com.reserva.model.Perfil;
+import br.com.reserva.model.Reserva;
+import br.com.reserva.model.Sala;
+import br.com.reserva.model.StatusReserva;
+import br.com.reserva.model.Usuario;
+
+public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
+	private static final ZoneId SP = ZoneId.of("America/Sao_Paulo");
+
+	private final Clock clock = Clock.fixed(Instant.parse("2026-12-07T12:00:00Z"), ZoneOffset.UTC);
+	private final ReservaService service = new ReservaService(clock);
+
+	private Sala sala;
+	private Usuario usuario;
+
+	@BeforeEach
+	void prepararBanco() {
+		limparBanco();
+
+		sala = new Sala("Sala Integração", 10, SP, LocalTime.of(7, 0), LocalTime.of(20, 0));
+		for (DayOfWeek dia : EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)) {
+			sala.addDiaFuncionamento(dia);
+		}
+
+		usuario = new Usuario("Lucas Lisboa", Perfil.COLABORADOR);
+
+		try (Session session = sessionFactory().openSession()) {
+			session.beginTransaction();
+			session.persist(sala);
+			session.persist(usuario);
+			session.getTransaction().commit();
+		}
+	}
+
+	private Reserva reserva(String inicioLocal, String fimLocal) {
+		Instant inicio = LocalDateTime.parse(inicioLocal).atZone(SP).toInstant();
+		Instant fim = LocalDateTime.parse(fimLocal).atZone(SP).toInstant();
+
+		return new Reserva("Reunião", inicio, fim, 5, StatusReserva.CONFIRMADA, null, sala, usuario, null);
+
+	}
+
+	private long contarReservas() {
+		try (Session session = sessionFactory().openSession()) {
+			return session.createQuery("select count(r) from Reserva r", Long.class).getSingleResult();
+		}
+	}
+
+	@Test
+	void reservasEncostadasNaoConflitamRN01() {
+		Reserva r1 = reserva("2026-12-08T10:00", "2026-12-08T11:00");
+		Reserva r2 = reserva("2026-12-08T11:00", "2026-12-08T12:00");
+
+		service.reservar(r1);
+		assertDoesNotThrow(() -> service.reservar(r2));
+
+		assertEquals(2L, contarReservas());
+	}
+
+	@Test
+	void reservasConflitamQuandoHorariosSobrepoemRN02() {
+		Reserva r1 = reserva("2026-12-08T10:00", "2026-12-08T11:00");
+		Reserva r2 = reserva("2026-12-08T09:30", "2026-12-08T10:30");
+
+		service.reservar(r1);
+
+		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.reservar(r2));
+		assertEquals("Não foi possível reservar, houve um conflito.", e.getMessage());
+		assertEquals(1L, contarReservas());
+	}
+
+	@Test
+	void reservaCanceladaOuNCompareceuNaoBloqueiaHorarioRN10() {
+		Reserva r1 = reserva("2026-12-08T10:00", "2026-12-08T11:00");
+		r1.setStatus(StatusReserva.CANCELADA);
+
+		try (Session session = sessionFactory().openSession()) {
+			session.beginTransaction();
+			session.persist(r1);
+			session.getTransaction().commit();
+		}
+
+		Reserva r2 = reserva("2026-12-08T10:00", "2026-12-08T11:00");
+
+		assertDoesNotThrow(() -> service.reservar(r2));
+
+		assertEquals(2L, contarReservas());
+	}
+
+	@Test
+	void vinteThreadsNoMesmoHorarioSoUmaReservaEhCriada() throws Exception {
+		int quantidade = 20;
+		ExecutorService executor = Executors.newFixedThreadPool(quantidade);
+		CountDownLatch largada = new CountDownLatch(1);
+
+		AtomicInteger sucessos = new AtomicInteger();
+		AtomicInteger conflitos = new AtomicInteger();
+		AtomicInteger outrosErros = new AtomicInteger();
+
+		for (int i = 0; i < quantidade; i++) {
+			executor.submit(() -> {
+				Reserva r = reserva("2026-12-08T10:00", "2026-12-08T11:00");
+				try {
+					largada.await();
+
+					service.reservar(r);
+					sucessos.incrementAndGet();
+
+				} catch (RegraNegocioException e) {
+					conflitos.incrementAndGet();
+				} catch (Exception e) {
+					e.printStackTrace();
+					outrosErros.incrementAndGet();
+				}
+			});
+		}
+
+		largada.countDown();
+
+		executor.shutdown();
+		assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS), "As threads não terminaram a tempo");
+		
+		assertEquals(1, sucessos.get());
+		assertEquals(19, conflitos.get());
+		assertEquals(0, outrosErros.get());
+		assertEquals(1L, contarReservas());
+	}
+
+}
