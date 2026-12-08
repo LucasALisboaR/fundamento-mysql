@@ -84,7 +84,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 ## 6. Estado atual e próximas etapas
 
-> Atualizado em 08/12/2026. **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
+> Atualizado em 08/12/2026 (após cancelar e check-in). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
 
 ### Concluído
 
@@ -93,24 +93,31 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 | RN01, RN02 (semiaberto, fórmula de conflito) | `ReservaDAO.existeConflito` (HQL ignora a própria reserva pelo id) | `ReservaServiceIntegracaoTest` |
 | RN03–RN06 (múltiplos de 15, duração ≤ 4h, funcionamento no fuso da sala, passado/60 dias, capacidade) | `ReservaService.validar` | `ReservaServiceTest` (unitário, `Clock` fixo, assert de mensagem) |
 | RN08 (tabela de transições) | `StatusReserva.podeIrPara` | `StatusReservaTest` |
-| RN10 (parcial: `CANCELADA`/`NAO_COMPARECEU` não bloqueiam) | HQL `status not in (:ignorados)` | `ReservaServiceIntegracaoTest` |
+| RN10 (`CANCELADA`/`NAO_COMPARECEU` não bloqueiam; só cancela antes do início) | HQL `status not in (:ignorados)`; `ReservaService.cancelar` (dono ou ADMINISTRADOR; recusa se `inicio <= agora`) | `ReservaServiceIntegracaoTest` |
+| RN09 (check-in) | `ReservaService.fazerCheckin` (só o dono; janela `[inicio, inicio + LIMITE_CHECKIN)`; grava `checkinEm = agora`) | `ReservaServiceIntegracaoTest` (fronteiras 15 e 16 min) |
 | Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeConflito` → `persist` | 20 threads + `CountDownLatch` |
 | Infra de testes | `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
 
 **Padrões já adotados (seguir nas próximas etapas):**
 - O service abre a `Session`/transação; os DAOs recebem a `Session` e **não** capturam exceções (rollback + relançar no service).
 - O lock da sala é a **primeira** leitura da transação (snapshot do REPEATABLE READ).
-- Testes conferem a **mensagem** da `RegraNegocioException`, não só o tipo; integração confere também o estado do banco.
+- Testes conferem a **mensagem** da `RegraNegocioException`, não só o tipo; integração confere também o estado do banco (`statusNoBanco`/`reservaNoBanco`), inclusive que **nada mudou** nos casos de erro. Cenários que o `reservar` recusaria (passado, horários quebrados) são montados com o helper `gravar`.
+- Mudança de status de uma reserva existente: lock na **própria reserva** (`ReservaDAO.buscaUmETravaReserva`) como primeira leitura; criar/editar intervalo: lock na **sala**.
+- Ordem das checagens: **existe → permissão → horário → transição (`podeIrPara`)** — quem não tem permissão não recebe pistas sobre a reserva.
+
+**Decisões de interpretação das regras:**
+- **RN09 — janela do check-in:** o minuto 15 inteiro ainda vale (reserva às 10:00 aceita check-in até 10:15:59). Constante única `LIMITE_CHECKIN = 16 min` no `ReservaService`; o job da etapa 2 deve usar **a mesma constante** (`NAO_COMPARECEU` quando `inicio + LIMITE_CHECKIN <= agora`), para não haver sobreposição nem buraco entre as regras.
+- **Check-in só pelo dono**, inclusive para ADMINISTRADOR (check-in prova presença; a tabela de perfis não dá esse poder ao admin).
 
 ### Próximas etapas (nesta ordem)
 
-1. **Ciclo de vida (RN08, RN09 check-in, RN10 completa):** `cancelar` (só antes do início; dono ou ADMINISTRADOR), `fazerCheckin` (do início até início + 15 min), `editar` (próprias reservas; `validar` + `existeConflito` com lock). Todas as mudanças de status via `podeIrPara`.
-2. **Job RN09:** `ServletContextListener` + `ScheduledExecutorService` (1 min) com `UPDATE` condicional idempotente: `CONFIRMADA` e `inicio + 15min <= agora` → `NAO_COMPARECEU`; `EM_USO` e `fim <= agora` → `CONCLUIDA`. Lógica testável com `Clock`, separada do listener.
+1. **Ciclo de vida (RN08, RN09 check-in, RN10):** ✅ `cancelar`, ✅ `fazerCheckin`. **Falta:** `editar` (só o dono, só `CONFIRMADA` e antes do início; `validar` + `existeConflito` — que já ignora o próprio id — com lock na sala).
+2. **Job RN09:** `ServletContextListener` + `ScheduledExecutorService` (1 min) com `UPDATE` condicional idempotente: `CONFIRMADA` e `inicio + LIMITE_CHECKIN <= agora` → `NAO_COMPARECEU`; `EM_USO` e `fim <= agora` → `CONCLUIDA`. Lógica testável com `Clock`, separada do listener.
 3. **Bloqueios (RN14):** prévia das reservas afetadas → confirmar (trava a sala, cria `Bloqueio`, cancela reservas, notifica em log). **Lacuna atual:** `reservar` ainda não checa `bloqueio` — incluir.
 4. **Recorrência (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
 5. **Busca (RN07):** salas por recurso e capacidade mínima (e disponibilidade no horário).
 6. **Camada web (após o backend):** identificação sem senha (usuário na `HttpSession`), `Filter` de perfil para rotas de administrador, Servlets, JSPs/CSS/JS (frontend feito pelo agente), cadastro de salas/recursos e relatórios.
 
 ### Limpezas pendentes
-- Remover os arquivos herdados do projeto-base: `br.com.TaskServlet`, `br.com.dao.TaskDAO`, `br.com.model.Task`, `tasks.jsp` e `index2.jsp`.
+- Arquivos herdados do projeto-base: `TaskDAO` e `Task` já removidos. Mantidos **apenas como exemplo** de Servlet/JSP: `br.com.TaskServlet` (todo comentado), `tasks.jsp` e `index2.jsp`. Não fazem parte do sistema; remover ao concluir a camada web.
 - Tirar a senha do MySQL de dentro do `hibernate.cfg.xml` (ler de variável de ambiente/propriedade, como já fazem os testes).

@@ -24,6 +24,10 @@ public class ReservaService {
 	private static final Duration ANTECEDENCIA_MAXIMA_DURATION = Duration.ofDays(60);
 	private static final Duration DURACAO_MINIMA = Duration.ofMinutes(15);
 	private static final Duration DURACAO_MAXIMA = Duration.ofHours(4);
+	// RN09: o minuto 15 inteiro ainda vale (10:15:59 aceita; a partir de 10:16 é NAO_COMPARECEU)
+	private static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
+	
+	private static final String RESERVA_NAO_EXISTE = "A reserva não existe."; 
 	private final Clock clock;
 
 	private final SalaDAO sDAO = new SalaDAO();
@@ -100,7 +104,7 @@ public class ReservaService {
 				Long salaId = reserva.getSala().getId();
 				Sala sala = sDAO.buscaUmETravaSala(session, salaId);
 				if (sala == null) {
-					throw new RegraNegocioException("A sala da reserva não existe.");					
+					throw new RegraNegocioException("A sala não existe.");					
 				}
 				
 				if (rDAO.existeConflito(session, reserva)) {
@@ -124,7 +128,7 @@ public class ReservaService {
 
 				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
 				if (reserva == null) {
-					throw new RegraNegocioException("A reserva não existe.");					
+					throw new RegraNegocioException(RESERVA_NAO_EXISTE);					
 				}
 				
 				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
@@ -156,6 +160,46 @@ public class ReservaService {
 		}
 	}
 
+	public void fazerCheckin(Long reservaId, Usuario usuario){
+		try (Session session = openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+
+				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
+				if (reserva == null) {
+					throw new RegraNegocioException(RESERVA_NAO_EXISTE);					
+				}
+				
+				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+				if(!donoDaReserva) {
+					throw new RegraNegocioException("Esta operação não é permitida.");
+				}
+				
+				Instant agora = clock.instant();
+				Instant inicio = reserva.getInicioUtc();
+				Instant limite = inicio.plus(LIMITE_CHECKIN);
+				boolean dentroDaJanela = !agora.isBefore(inicio) && agora.isBefore(limite);
+				if(!dentroDaJanela) {
+					throw new RegraNegocioException(
+						"O check-in só é permitido do início até 15 minutos depois."
+					);
+				}
+				
+				if(!reserva.getStatus().podeIrPara(StatusReserva.EM_USO)){
+					throw new RegraNegocioException("A reserva não pode ser considerada em uso.");
+				}
+				
+				reserva.setStatus(StatusReserva.EM_USO);
+				reserva.setCheckinEm(agora);
+				
+				tx.commit();
+			} catch (RuntimeException e) {
+				tx.rollback();
+				throw e;
+			}
+		}
+	}
+	
 	private Session openSession() {
 		Session session = HibernateUtils.getSessionFactory().openSession();
 		return session;
