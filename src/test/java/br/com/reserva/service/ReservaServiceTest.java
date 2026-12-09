@@ -16,11 +16,9 @@ import java.util.EnumSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
-import br.com.reserva.model.Usuario;
 
 class ReservaServiceTest {
 
