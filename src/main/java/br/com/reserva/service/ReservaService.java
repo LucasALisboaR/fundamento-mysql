@@ -12,6 +12,7 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 
 import br.com.config.HibernateUtils;
+import br.com.reserva.dao.BloqueioDAO;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
 import br.com.reserva.model.Perfil;
@@ -31,6 +32,7 @@ public class ReservaService {
 
 	private final SalaDAO sDAO = new SalaDAO();
 	private final ReservaDAO rDAO = new ReservaDAO();
+	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
 
 	public ReservaService(Clock clock) {
 		this.clock = clock;
@@ -104,6 +106,11 @@ public class ReservaService {
 				Sala sala = sDAO.buscaUmETravaSala(session, salaId);
 				if (sala == null) {
 					throw new RegraNegocioException("A sala não existe.");
+				}
+				
+				boolean salaBloqueada = bloqueioDAO.existeBloqueio(session, salaId, reserva.getInicioUtc(), reserva.getFimUtc());
+				if(salaBloqueada) {
+					throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
 				}
 
 				if (rDAO.existeConflito(session, reserva)) {
@@ -243,6 +250,11 @@ public class ReservaService {
 				}
 
 				validar(reserva);
+				
+				if (bloqueioDAO.existeBloqueio(session, sala.getId(), reserva.getInicioUtc(), reserva.getFimUtc())) {
+				    throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
+				}
+				
 				if (rDAO.existeConflito(session, reserva)) {
 					throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
 				}
