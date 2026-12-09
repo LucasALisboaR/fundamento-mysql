@@ -84,22 +84,23 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 ## 6. Estado atual e próximas etapas
 
-> Atualizado em 09/12/2026 (etapas 1 e 2 e bug do `LocalTime` concluídos; próximo: etapa 3 — bloqueios). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
+> Atualizado em 09/12/2026 (etapas 1 e 2 e bug do `LocalTime` concluídos; etapa 3 — bloqueios — em andamento). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
 
 ### Concluído
 
 | Regra / requisito | Onde | Testes |
 |---|---|---|
-| RN01, RN02 (semiaberto, fórmula de conflito) | `ReservaDAO.existeConflito` (HQL ignora a própria reserva pelo id) | `ReservaServiceIntegracaoTest` |
+| RN01, RN02 (semiaberto, fórmula de conflito) | `ReservaDAO.existeConflito` (HQL ignora a própria reserva pelo id) | `ReservarIntegracaoTest` |
 | RN03–RN06 (múltiplos de 15, duração ≤ 4h, funcionamento no fuso da sala, passado/60 dias, capacidade) | `ReservaService.validar` | `ReservaServiceTest` (unitário, `Clock` fixo, assert de mensagem) |
 | RN08 (tabela de transições) | `StatusReserva.podeIrPara` | `StatusReservaTest` |
-| RN10 (`CANCELADA`/`NAO_COMPARECEU` não bloqueiam; só cancela antes do início) | HQL `status not in (:ignorados)`; `ReservaService.cancelar` (dono ou ADMINISTRADOR; recusa se `inicio <= agora`) | `ReservaServiceIntegracaoTest` |
-| RN09 (check-in) | `ReservaService.fazerCheckin` (só o dono; janela `[inicio, inicio + LIMITE_CHECKIN)`; grava `checkinEm = agora`) | `ReservaServiceIntegracaoTest` (fronteiras 15 e 16 min) |
-| Edição (reservas próprias) | `ReservaService.editar(reservaId, salaId, titulo, novoInicio, novoFim, usuario)`: lock na sala **de destino** (`salaId` obrigatório, vem do formulário) → lock na reserva → só o dono → só `CONFIRMADA` antes do início → `set` parcial (`null`/título em branco = não altera) → `validar` → `existeConflito` | `ReservaServiceIntegracaoTest` (seção `//EDITAR`, inclui troca de sala, conflito no destino e "mover sobre ela mesma") |
-| RN09 (job) | `ReservaDAO.marcarNaoCompareceu`/`marcarConcluidas` (UPDATE condicional idempotente) + `ReservaService.processarCicloDeVida()`; `CicloDeVidaListener` (`@WebListener`, `scheduleWithFixedDelay` de 1 min em executor de 1 thread, `try/catch` + log `SEVERE` para o agendamento não morrer, `shutdown` + `awaitTermination` no `contextDestroyed`) | `ReservaServiceIntegracaoTest` (seção `// CICLO DE VIDA`, relógio fixo) e `CicloDeVidaListenerTest` (relógio real, captura do log com `Handler`) |
-| Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeConflito` → `persist` | 20 threads + `CountDownLatch` |
+| RN10 (`CANCELADA`/`NAO_COMPARECEU` não bloqueiam; só cancela antes do início) | HQL `status not in (:ignorados)`; `ReservaService.cancelar` (dono ou ADMINISTRADOR; recusa se `inicio <= agora`) | `ReservarIntegracaoTest`, `CancelarIntegracaoTest` |
+| RN09 (check-in) | `ReservaService.fazerCheckin` (só o dono; janela `[inicio, inicio + LIMITE_CHECKIN)`; grava `checkinEm = agora`) | `CheckinIntegracaoTest` (fronteiras 15 e 16 min) |
+| Edição (reservas próprias) | `ReservaService.editar(reservaId, salaId, titulo, novoInicio, novoFim, usuario)`: lock na sala **de destino** (`salaId` obrigatório, vem do formulário) → lock na reserva → só o dono → só `CONFIRMADA` antes do início → `set` parcial (`null`/título em branco = não altera) → `validar` → `existeConflito` | `EditarIntegracaoTest` (inclui troca de sala, conflito no destino e "mover sobre ela mesma") |
+| RN09 (job) | `ReservaDAO.marcarNaoCompareceu`/`marcarConcluidas` (UPDATE condicional idempotente) + `ReservaService.processarCicloDeVida()`; `CicloDeVidaListener` (`@WebListener`, `scheduleWithFixedDelay` de 1 min em executor de 1 thread, `try/catch` + log `SEVERE` para o agendamento não morrer, `shutdown` + `awaitTermination` no `contextDestroyed`) | `CicloDeVidaIntegracaoTest` (relógio fixo) e `CicloDeVidaListenerTest` (relógio real, captura do log com `Handler`) |
+| Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeBloqueio` → `existeConflito` → `persist` | `ReservarIntegracaoTest` (20 threads + `CountDownLatch`) |
 | Horários locais da sala sem conversão de fuso | `LocalTimeConverter` em `Sala.abertura`/`fechamento` | `MapeamentoDeHorariosTest` |
-| Infra de testes | `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
+| RN14 (parte 1: bloqueio impede reservar/editar) | `BloqueioDAO.existeBloqueio` (fórmula da RN02 na tabela `bloqueio`; bloqueio não tem status); chamado no `reservar` e no `editar` **após o lock da sala**; no `editar`, com o intervalo **resultante** (após os `set` e o `validar`), nunca com os parâmetros (podem ser `null`) | `BloqueioIntegracaoTest` |
+| Infra de testes | `ReservaIntegracaoBase` (abstract: clock fixo 07/12 09:00, sala seg–sex 07:00–22:00, usuário COLABORADOR, helpers `reserva`, `horario`, `gravar`, `gravarUsuario`, `gravarSala`, `gravarBloqueio`, `statusNoBanco`, `reservaNoBanco`, `salaIdNoBanco`, `assertReservaInalterada`); `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
 
 **Padrões já adotados (seguir nas próximas etapas):**
 - O service abre a `Session`/transação; os DAOs recebem a `Session` e **não** capturam exceções (rollback + relançar no service).
@@ -111,9 +112,12 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 - Novo campo de data/hora **local** (sem fuso) numa entidade: verificar a coluna com SQL nativo (`CAST(... AS CHAR)`); `LocalTime` precisa do `LocalTimeConverter`. Só `Instant` é persistido em UTC.
 
+- **Organização dos testes de integração:** uma classe por funcionalidade (`ReservarIntegracaoTest`, `CancelarIntegracaoTest`, `CheckinIntegracaoTest`, `EditarIntegracaoTest`, `CicloDeVidaIntegracaoTest`, `BloqueioIntegracaoTest`), todas `extends ReservaIntegracaoBase`. Funcionalidade nova = classe nova; helper comum = na base.
+
 **Decisões de interpretação das regras:**
 - **RN09 — janela do check-in:** o minuto 15 inteiro ainda vale (reserva às 10:00 aceita check-in até 10:15:59). Constante única `LIMITE_CHECKIN = 16 min` no `ReservaService`; o job da etapa 2 deve usar **a mesma constante** (`NAO_COMPARECEU` quando `inicio + LIMITE_CHECKIN <= agora`), para não haver sobreposição nem buraco entre as regras.
 - **Check-in e edição só pelo dono**, inclusive para ADMINISTRADOR (check-in prova presença; a tabela de perfis só dá ao admin o poder de **cancelar** qualquer reserva).
+- **RN14 — bloqueio:** só ADMINISTRADOR; início do bloqueio não pode estar no passado; reservas afetadas = `CONFIRMADA` que se sobrepõem ao período (RN02) — `EM_USO` é ignorada (não pode ser cancelada pela RN08; a manutenção começa após a reunião). Reservas `CONFIRMADA` já iniciadas (sem check-in) **são** canceladas pelo bloqueio (usa `podeIrPara`, não o método `cancelar`). A prévia é só leitura, sem lock; a confirmação cancela as reservas presentes **no momento da confirmação** (sem comparar com a prévia) e **devolve a lista do que cancelou** para o admin ver o resultado real.
 - **Edição:** só reservas `CONFIRMADA` que ainda não começaram (`EM_USO`, `CANCELADA`, `CONCLUIDA`, `NAO_COMPARECEU` são imutáveis); campos editáveis: título, sala e horário.
 
 ### Próximas etapas (nesta ordem)
@@ -121,7 +125,10 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 1. ✅ **Ciclo de vida (RN08, RN09 check-in, RN10):** `cancelar`, `fazerCheckin`, `editar`.
 2. ✅ **Job RN09:** lógica no service/DAO e `CicloDeVidaListener` em `br.com.reserva.listener`. Logs via `java.util.logging`.
 2.1. ✅ **Bug do `LocalTime` corrigido (09/12):** com `hibernate.jdbc.time_zone=UTC`, o Hibernate 5.6 convertia também `LocalTime` para UTC (sala 07:00–22:00 em SP virava 10:00–01:00 e violava o `CHECK`; salas do script eram lidas como 04:00–17:00). Correção: `LocalTimeConverter` (`LocalTime` ↔ texto `"HH:mm:ss"`) com `@Convert` + `columnDefinition = "TIME"` em `Sala.abertura`/`fechamento` — a coluna continua `TIME` (tipo correto; o problema era o transporte, não o armazenamento). `SerieReserva.dataFim` (`LocalDate`) verificado: **não** é afetado. Testes em `MapeamentoDeHorariosTest` (conferem a coluna com `CAST(... AS CHAR)` nativo, pois gravar e reler pelo Hibernate esconderia o bug).
-3. **Bloqueios (RN14):** prévia das reservas afetadas → confirmar (trava a sala, cria `Bloqueio`, cancela reservas, notifica em log). **Lacuna atual:** `reservar` ainda não checa `bloqueio` — incluir.
+3. 🟡 **Bloqueios (RN14):**
+   - ✅ **Parte 1:** `BloqueioDAO.existeBloqueio` + checagem no `reservar`/`editar` (ver tabela).
+   - **Parte 2 (próxima) — prévia:** `ReservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim)` + `ReservaService.listarReservasAfetadas(salaId, inicio, fim)` (só leitura, sem lock).
+   - **Parte 3 — confirmação:** `List<Reserva> bloquear(salaId, inicio, fim, motivo, usuario)`: permissão (ADMINISTRADOR) → período válido (início no futuro, fim > início) → lock na sala → buscar `CONFIRMADA` do período → para cada uma `podeIrPara(CANCELADA)` + `setStatus` + log de notificação ao dono (RN14) → `persist` do `Bloqueio` → commit → devolver a lista. Tudo numa transação (tudo ou nada); **não** reutilizar o método `cancelar` (abre a própria transação e recusa reservas já iniciadas).
 4. **Recorrência (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
 5. **Busca (RN07):** salas por recurso e capacidade mínima (e disponibilidade no horário).
 6. **Camada web (após o backend):** identificação sem senha (usuário na `HttpSession`), `Filter` de perfil para rotas de administrador, Servlets, JSPs/CSS/JS (frontend feito pelo agente), cadastro de salas/recursos e relatórios.
