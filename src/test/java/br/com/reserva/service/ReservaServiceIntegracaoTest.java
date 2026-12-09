@@ -44,7 +44,7 @@ public class ReservaServiceIntegracaoTest extends IntegracaoMySqlTest {
 	void prepararBanco() {
 		limparBanco();
 
-		sala = new Sala("Sala Integração", 10, SP, LocalTime.of(7, 0), LocalTime.of(20, 0));
+		sala = new Sala("Sala Integração", 10, SP, LocalTime.of(7, 0), LocalTime.of(22, 0));
 		for (DayOfWeek dia : EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)) {
 			sala.addDiaFuncionamento(dia);
 		}

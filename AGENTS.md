@@ -11,7 +11,7 @@
 
 ## 3. Convenções Obrigatórias
 - **Nomes em PT-BR no domínio** (classes, campos, métodos e colunas): `Usuario`, `Perfil`, `Sala`, `Recurso`, `Reserva`, `SerieReserva`, `StatusReserva`, `TipoRecorrencia`, `Bloqueio` e tabelas `usuario`, `sala`, `recurso`, `sala_recurso`, `serie_reserva`, `reserva`, `bloqueio`.
-- **Pacotes:** entidades em `br.com.reserva.model`; `HibernateUtils` em `br.com.config`; demais camadas em `br.com.reserva.dao`, `br.com.reserva.service`, `br.com.reserva.servlet`, `br.com.reserva.filter`.
+- **Pacotes:** entidades em `br.com.reserva.model`; `HibernateUtils` em `br.com.config`; demais camadas em `br.com.reserva.dao`, `br.com.reserva.service`, `br.com.reserva.servlet`, `br.com.reserva.filter` e `br.com.reserva.listener` (listeners do ciclo de vida da aplicação, ex.: o job da RN09).
 - **Banco:** schema `reserva_salas`, criado pelo script SQL em `docker/init/` (executado pelo container MySQL na primeira subida). Hibernate com `hibernate.hbm2ddl.auto=validate` e `hibernate.jdbc.time_zone=UTC`: toda mudança de entidade exige ajustar o script.
 - **Datas e Fusos:** usar apenas `java.time` (`Instant`, `LocalTime`, `LocalDate`, `ZonedDateTime`, `DayOfWeek`) e `Clock` injetável nos services. Proibido `java.util.Date` e `Calendar`. Persistir horários em UTC e validar funcionamento/recorrência no `ZoneId` da sala.
 - **Concorrência:** lock pessimista na linha da sala (`LockModeType.PESSIMISTIC_WRITE`) antes de checar sobreposição e inserir reserva, validado por teste de 20 threads com `CountDownLatch` em MySQL real (Testcontainers).
@@ -84,7 +84,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 ## 6. Estado atual e próximas etapas
 
-> Atualizado em 08/12/2026 (etapa 1 concluída; etapa 2 parte A em andamento). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
+> Atualizado em 09/12/2026 (etapas 1 e 2 concluídas; próximo: correção do bug de `LocalTime`). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
 
 ### Concluído
 
@@ -96,6 +96,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 | RN10 (`CANCELADA`/`NAO_COMPARECEU` não bloqueiam; só cancela antes do início) | HQL `status not in (:ignorados)`; `ReservaService.cancelar` (dono ou ADMINISTRADOR; recusa se `inicio <= agora`) | `ReservaServiceIntegracaoTest` |
 | RN09 (check-in) | `ReservaService.fazerCheckin` (só o dono; janela `[inicio, inicio + LIMITE_CHECKIN)`; grava `checkinEm = agora`) | `ReservaServiceIntegracaoTest` (fronteiras 15 e 16 min) |
 | Edição (reservas próprias) | `ReservaService.editar(reservaId, salaId, titulo, novoInicio, novoFim, usuario)`: lock na sala **de destino** (`salaId` obrigatório, vem do formulário) → lock na reserva → só o dono → só `CONFIRMADA` antes do início → `set` parcial (`null`/título em branco = não altera) → `validar` → `existeConflito` | `ReservaServiceIntegracaoTest` (seção `//EDITAR`, inclui troca de sala, conflito no destino e "mover sobre ela mesma") |
+| RN09 (job) | `ReservaDAO.marcarNaoCompareceu`/`marcarConcluidas` (UPDATE condicional idempotente) + `ReservaService.processarCicloDeVida()`; `CicloDeVidaListener` (`@WebListener`, `scheduleWithFixedDelay` de 1 min em executor de 1 thread, `try/catch` + log `SEVERE` para o agendamento não morrer, `shutdown` + `awaitTermination` no `contextDestroyed`) | `ReservaServiceIntegracaoTest` (seção `// CICLO DE VIDA`, relógio fixo) e `CicloDeVidaListenerTest` (relógio real, captura do log com `Handler`) |
 | Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeConflito` → `persist` | 20 threads + `CountDownLatch` |
 | Infra de testes | `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
 
@@ -115,10 +116,14 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 ### Próximas etapas (nesta ordem)
 
 1. ✅ **Ciclo de vida (RN08, RN09 check-in, RN10):** `cancelar`, `fazerCheckin`, `editar`.
-2. 🟡 **Job RN09** — `UPDATE` condicional idempotente: `CONFIRMADA` e `inicioUtc <= agora - LIMITE_CHECKIN` → `NAO_COMPARECEU`; `EM_USO` e `fimUtc <= agora` → `CONCLUIDA`. Sem lock explícito: o próprio `UPDATE` trava as linhas e reavalia o `WHERE` após um check-in concorrente.
-   - **Parte A (lógica) — em andamento, parada em 08/12:** feitos `ReservaDAO.marcarNaoCompareceu` / `marcarConcluidas` (SQL no DAO; o cálculo com `LIMITE_CHECKIN` fica no service) e `ReservaService.processarCicloDeVida()` (retorna o total alterado).
-     - **Retomar por aqui:** (1) `processarCicloDeVida()` ainda **não fecha a sessão nem faz rollback** — aplicar o padrão `try (Session ...)` + `try/catch` com rollback (sem isso o job vaza 1 conexão por minuto e esgota o pool do c3p0); (2) renomear o parâmetro de `marcarNaoCompareceu` de `agora` para `limite`; (3) testes de integração, `clock` = 07/12 09:00: `CONFIRMADA` iniciada às 08:44 → `NAO_COMPARECEU`; iniciada às 08:45 → continua `CONFIRMADA` (fronteira casada com o check-in); `EM_USO` 08:00–09:00 → `CONCLUIDA`; `EM_USO` 08:00–09:30 → continua `EM_USO`; rodar duas vezes → a segunda retorna 0 (idempotência).
-   - **Parte B (pendente):** `ServletContextListener` + `ScheduledExecutorService` (1 min) chamando `processarCicloDeVida()`; desligar o executor no `contextDestroyed`.
+2. ✅ **Job RN09:** lógica no service/DAO e `CicloDeVidaListener` em `br.com.reserva.listener`. Logs via `java.util.logging`.
+2.1. 🔴 **BUG (próximo item) — `LocalTime` da `Sala` é deslocado pelo fuso:**
+   - **Causa:** `hibernate.jdbc.time_zone=UTC` no Hibernate 5.6 converte também `LocalTime` (não só `Instant`). Com a JVM em `America/Sao_Paulo` (UTC−3), `hora_abertura`/`hora_fechamento` são gravados +3h e relidos −3h.
+   - **Confirmado em 09/12:** sala 07:00–22:00 gravada pelo Hibernate viola `CHECK (hora_fechamento > hora_abertura)` (vira 10:00–01:00); qualquer sala que feche após 21:00 não pode ser cadastrada.
+   - **Efeitos:** (a) salas do script `docker/init` (gravadas em SQL como 07:00–20:00) são lidas pelo Java como 04:00–17:00; (b) os valores no banco dependem do fuso da JVM — um Tomcat em UTC "mudaria" o horário de todas as salas. Os testes atuais não pegaram porque gravam e leem pelo próprio Hibernate (a conta de ida e volta se cancela) e usam salas que fecham às 20:00.
+   - **Correção planejada:** `AttributeConverter<LocalTime, String>` (grava `"HH:mm:ss"`, sem conversão de fuso; MySQL aceita texto em coluna `TIME`) aplicado com `@Convert` em `abertura`/`fechamento`, com `@Column(columnDefinition = "TIME")` para o `validate` continuar aceitando. Horário de funcionamento é horário **local da sala**; só `Instant` é persistido em UTC.
+   - **Teste que prova:** gravar sala 07:00–22:00 pelo Hibernate → consultar a coluna **com query nativa** e conferir `07:00:00`/`22:00:00` (sem isso o bug passa despercebido) → reler pelo Hibernate e conferir 07:00/22:00. Conferir também que uma sala inserida por SQL (`'07:00:00'`) é lida como 07:00.
+   - **Verificar junto:** `SerieReserva.dataFim` (`LocalDate`, coluna `DATE`) pode sofrer o mesmo efeito (risco de "dia anterior" na leitura). Testar gravar/reler e consultar a coluna nativamente antes da etapa 4; se afetado, aplicar a mesma solução (`AttributeConverter<LocalDate, String>`).
 3. **Bloqueios (RN14):** prévia das reservas afetadas → confirmar (trava a sala, cria `Bloqueio`, cancela reservas, notifica em log). **Lacuna atual:** `reservar` ainda não checa `bloqueio` — incluir.
 4. **Recorrência (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
 5. **Busca (RN07):** salas por recurso e capacidade mínima (e disponibilidade no horário).
