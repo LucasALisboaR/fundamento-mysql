@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.List;
 
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -282,6 +283,16 @@ public class ReservaService {
 		}
 	}
 
+	public List<Reserva> listarReservasAfetadas(Long salaId, Instant inicio, Instant fim){
+		try (Session session = openSession()) {
+			try {
+				return rDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
+			} catch (RuntimeException e) {
+				throw e;
+			}
+		}
+	}
+	
 	private Session openSession() {
 		Session session = HibernateUtils.getSessionFactory().openSession();
 		return session;

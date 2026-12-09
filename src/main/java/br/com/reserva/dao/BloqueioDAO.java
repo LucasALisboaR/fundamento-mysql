@@ -7,7 +7,7 @@ import org.hibernate.Session;
 
 public class BloqueioDAO {
 	public boolean existeBloqueio(Session session, Long salaId, Instant inicio, Instant fim) {
-		String hql = "SELECT COUNT(r) FROM Bloqueio b " + "WHERE b.sala.id = :salaId " + "AND b.inicioUtc < :fim "
+		String hql = "SELECT COUNT(b) FROM Bloqueio b " + "WHERE b.sala.id = :salaId " + "AND b.inicioUtc < :fim "
 				+ "AND b.fimUtc > :inicio ";
 
 
