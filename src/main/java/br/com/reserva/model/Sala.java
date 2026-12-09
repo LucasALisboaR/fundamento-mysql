@@ -34,10 +34,14 @@ public class Sala extends BaseEntity {
 	@Convert(converter = ZoneIdConverter.class)
 	private ZoneId fuso;
 
-	@Column(name = "hora_abertura", nullable = false)
+	// Horário LOCAL da sala: gravado sem conversão de fuso (ver LocalTimeConverter).
+	// columnDefinition = "TIME" mantém o hbm2ddl.auto=validate aceitando a coluna.
+	@Column(name = "hora_abertura", nullable = false, columnDefinition = "TIME")
+	@Convert(converter = LocalTimeConverter.class)
 	private LocalTime abertura;
 
-	@Column(name = "hora_fechamento", nullable = false)
+	@Column(name = "hora_fechamento", nullable = false, columnDefinition = "TIME")
+	@Convert(converter = LocalTimeConverter.class)
 	private LocalTime fechamento;
 
 	
