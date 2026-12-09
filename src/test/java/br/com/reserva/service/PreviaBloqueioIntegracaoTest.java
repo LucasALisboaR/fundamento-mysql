@@ -14,8 +14,8 @@ import br.com.reserva.model.StatusReserva;
 class PreviaBloqueioIntegracaoTest extends ReservaIntegracaoBase {
 
 	private List<Reserva> afetadasEntre10e12() {
-		return service.listarReservasAfetadas(sala.getId(),
-				horario("2026-12-08T10:00"), horario("2026-12-08T12:00"));
+		return bloqueioService.listarReservasAfetadas(sala.getId(), horario("2026-12-08T10:00"),
+				horario("2026-12-08T12:00"));
 	}
 
 	private List<Long> idsAfetadosEntre10e12() {

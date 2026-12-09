@@ -28,6 +28,7 @@ abstract class ReservaIntegracaoBase extends IntegracaoMySqlTest {
 
 	protected final Clock clock = Clock.fixed(Instant.parse("2026-12-07T12:00:00Z"), ZoneOffset.UTC);
 	protected final ReservaService service = new ReservaService(clock);
+	protected final BloqueioService bloqueioService = new BloqueioService(clock);
 
 	protected Sala sala;
 	protected Usuario usuario;

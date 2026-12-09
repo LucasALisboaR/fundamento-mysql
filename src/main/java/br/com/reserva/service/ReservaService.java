@@ -28,7 +28,7 @@ public class ReservaService {
 	private static final Duration DURACAO_MAXIMA = Duration.ofHours(4);
 	private static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
 	private static final String RESERVA_NAO_EXISTE = "A reserva não existe.";
-	
+
 	private final Clock clock;
 
 	private final SalaDAO sDAO = new SalaDAO();
@@ -108,9 +108,10 @@ public class ReservaService {
 				if (sala == null) {
 					throw new RegraNegocioException("A sala não existe.");
 				}
-				
-				boolean salaBloqueada = bloqueioDAO.existeBloqueio(session, salaId, reserva.getInicioUtc(), reserva.getFimUtc());
-				if(salaBloqueada) {
+
+				boolean salaBloqueada = bloqueioDAO.existeBloqueio(session, salaId, reserva.getInicioUtc(),
+						reserva.getFimUtc());
+				if (salaBloqueada) {
 					throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
 				}
 
@@ -251,11 +252,11 @@ public class ReservaService {
 				}
 
 				validar(reserva);
-				
+
 				if (bloqueioDAO.existeBloqueio(session, sala.getId(), reserva.getInicioUtc(), reserva.getFimUtc())) {
-				    throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
+					throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
 				}
-				
+
 				if (rDAO.existeConflito(session, reserva)) {
 					throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
 				}
@@ -283,16 +284,6 @@ public class ReservaService {
 		}
 	}
 
-	public List<Reserva> listarReservasAfetadas(Long salaId, Instant inicio, Instant fim){
-		try (Session session = openSession()) {
-			try {
-				return rDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
-			} catch (RuntimeException e) {
-				throw e;
-			}
-		}
-	}
-	
 	private Session openSession() {
 		Session session = HibernateUtils.getSessionFactory().openSession();
 		return session;
