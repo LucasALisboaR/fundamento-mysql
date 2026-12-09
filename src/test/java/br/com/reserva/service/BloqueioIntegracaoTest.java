@@ -68,4 +68,17 @@ class BloqueioIntegracaoTest extends ReservaIntegracaoBase {
 		assertEquals(SALA_BLOQUEADA, e.getMessage());
 		assertReservaInalterada(r);
 	}
+	
+	@Test
+	void cancelaAsConfirmadasQueSeSobrepoem() {
+		Sala salaB = gravarSala("Sala B");
+		gravarBloqueio(salaB, "2026-12-08T10:00", "2026-12-08T12:00");
+		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
+
+		RegraNegocioException e = assertThrows(RegraNegocioException.class, () ->
+		service.editar(r.getId(), salaB.getId(), null, null, null, usuario));
+
+		assertEquals(SALA_BLOQUEADA, e.getMessage());
+		assertReservaInalterada(r);
+	}
 }
