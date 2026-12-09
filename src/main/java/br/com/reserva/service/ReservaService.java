@@ -149,7 +149,7 @@ public class ReservaService {
 				Instant agora = clock.instant();
 				Instant inicio = reserva.getInicioUtc();
 				if (!inicio.isAfter(agora)) {
-					throw new RegraNegocioException("Essa reserva não pode ser cancelada aṕos o início.");
+					throw new RegraNegocioException("Essa reserva não pode ser cancelada após o início.");
 				}
 
 				if (!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)) {

@@ -42,12 +42,8 @@ public class BloqueioService {
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				if(salaId == null) {
-					throw new RegraNegocioException("A sla informada não existe.");
-				}
-
 				if (usuario.getPerfil() != Perfil.ADMINISTRADOR) {
-					throw new RegraNegocioException("Essa ação não pode ser realizada.");
+					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
 				
 				if (!fim.isAfter(inicio)) {
@@ -55,7 +51,7 @@ public class BloqueioService {
 				}
 
 				if (inicio.isBefore(clock.instant())) {
-					throw new RegraNegocioException("O Inicio não pode estar no passado.");
+					throw new RegraNegocioException("O início não pode estar no passado.");
 				}
 
 				if (motivo == null || motivo.isBlank()) {
@@ -63,6 +59,9 @@ public class BloqueioService {
 				}
 
 				Sala sala = salaDAO.buscaUmETravaSala(session, salaId);
+				if (sala == null) {
+				    throw new RegraNegocioException("A sala não existe.");
+				}
 				List<Reserva> afetadas = reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
 				for (Reserva reserva : afetadas) {
 				    if (!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
@@ -73,17 +72,21 @@ public class BloqueioService {
 				
 				session.persist(new Bloqueio(inicio, fim, motivo, sala));
 				tx.commit();
-
-				for (Reserva reserva : afetadas) {
-				    LOG.info("Notificação para " + reserva.getUsuario().getNome() + ": a reserva '" + reserva.getTitulo()
-				            + "' foi cancelada por bloqueio da sala (" + motivo + ").");
-				}
-				
+				notificarDonos(afetadas, motivo);
 				return afetadas;
 			} catch (RuntimeException e) {
-				tx.rollback();
+				if (tx.isActive()) {
+					tx.rollback();
+				}
 				throw e;
 			}
+		}
+	}
+
+	private void notificarDonos(List<Reserva> canceladas, String motivo) {
+		for (Reserva reserva : canceladas) {
+			LOG.info("Notificação para " + reserva.getUsuario().getNome() + ": a reserva '" + reserva.getTitulo()
+					+ "' foi cancelada por bloqueio da sala (" + motivo + ").");
 		}
 	}
 

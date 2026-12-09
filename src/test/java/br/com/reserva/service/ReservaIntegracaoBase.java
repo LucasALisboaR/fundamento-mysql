@@ -101,6 +101,12 @@ abstract class ReservaIntegracaoBase extends IntegracaoMySqlTest {
 		}
 	}
 
+	protected long contarBloqueios() {
+		try (Session session = sessionFactory().openSession()) {
+			return session.createQuery("select count(b) from Bloqueio b", Long.class).getSingleResult();
+		}
+	}
+
 	protected StatusReserva statusNoBanco(Long reservaId) {
 		return reservaNoBanco(reservaId).getStatus();
 	}

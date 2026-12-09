@@ -46,7 +46,7 @@ class CancelarIntegracaoTest extends ReservaIntegracaoBase {
 	    Reserva r = gravar(reserva("2026-12-07T08:00", "2026-12-07T09:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(r.getId(), usuario));
-		assertEquals("Essa reserva não pode ser cancelada aṕos o início.", e.getMessage());
+		assertEquals("Essa reserva não pode ser cancelada após o início.", e.getMessage());
 	}
 	
 	@Test
@@ -54,7 +54,7 @@ class CancelarIntegracaoTest extends ReservaIntegracaoBase {
 	    Reserva r = gravar(reserva("2026-12-07T09:00", "2026-12-07T10:00"));
 
 	    RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.cancelar(r.getId(), usuario));
-		assertEquals("Essa reserva não pode ser cancelada aṕos o início.", e.getMessage());
+		assertEquals("Essa reserva não pode ser cancelada após o início.", e.getMessage());
 	}
 	
 	@Test

@@ -84,7 +84,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 ## 6. Estado atual e próximas etapas
 
-> Atualizado em 09/12/2026 (etapas 1 e 2 e bug do `LocalTime` concluídos; etapa 3 — bloqueios — em andamento). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
+> Atualizado em 09/12/2026 (etapas 1, 2 e 3 e bug do `LocalTime` concluídos; próxima: etapa 4 — recorrência). **Decisão:** concluir todo o backend (etapas 1–5, com testes) antes de iniciar a camada web (etapa 6).
 
 ### Concluído
 
@@ -100,7 +100,8 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 | Concorrência | `ReservaService.reservar`: uma transação com `SalaDAO.buscaUmETravaSala` (`PESSIMISTIC_WRITE`) → `existeBloqueio` → `existeConflito` → `persist` | `ReservarIntegracaoTest` (20 threads + `CountDownLatch`) |
 | Horários locais da sala sem conversão de fuso | `LocalTimeConverter` em `Sala.abertura`/`fechamento` | `MapeamentoDeHorariosTest` |
 | RN14 (parte 1: bloqueio impede reservar/editar) | `BloqueioDAO.existeBloqueio` (fórmula da RN02 na tabela `bloqueio`; bloqueio não tem status); chamado no `reservar` e no `editar` **após o lock da sala**; no `editar`, com o intervalo **resultante** (após os `set` e o `validar`), nunca com os parâmetros (podem ser `null`) | `BloqueioIntegracaoTest` |
-| Infra de testes | `ReservaIntegracaoBase` (abstract: clock fixo 07/12 09:00, sala seg–sex 07:00–22:00, usuário COLABORADOR, helpers `reserva`, `horario`, `gravar`, `gravarUsuario`, `gravarSala`, `gravarBloqueio`, `statusNoBanco`, `reservaNoBanco`, `salaIdNoBanco`, `assertReservaInalterada`); `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
+| RN14 (prévia e confirmação) | `BloqueioService.listarReservasAfetadas` (só leitura) e `BloqueioService.bloquear`: permissão → `fim > inicio` → início não no passado (`isBefore(clock)`; "agora" é aceito) → motivo não em branco → lock na sala → `buscarConfirmadasNoPeriodo` **na mesma sessão** (entidades gerenciadas; o dirty checking grava o `CANCELADA`) → `podeIrPara` + `setStatus` → `persist` do `Bloqueio` → commit → **só então** `notificarDonos` (log `INFO`, nunca notifica o que não foi gravado) → devolve a lista | `PreviaBloqueioIntegracaoTest`, `BloquearIntegracaoTest` (confere o banco, não só a lista; log capturado com `Handler`) |
+| Infra de testes | `ReservaIntegracaoBase` (abstract: clock fixo 07/12 09:00, sala seg–sex 07:00–22:00, usuário COLABORADOR, helpers `reserva`, `horario`, `gravar`, `gravarUsuario`, `gravarSala`, `gravarBloqueio`, `contarReservas`, `contarBloqueios`, `statusNoBanco`, `reservaNoBanco`, `salaIdNoBanco`, `assertReservaInalterada`); `IntegracaoMySqlTest` (Testcontainers MySQL 8.2 singleton, schema de `docker/init`, `limparBanco()`); `HibernateUtils` aceita URL/usuário/senha via `System.getProperty` | `IntegracaoMySqlSmokeTest` |
 
 **Padrões já adotados (seguir nas próximas etapas):**
 - O service abre a `Session`/transação; os DAOs recebem a `Session` e **não** capturam exceções (rollback + relançar no service).
@@ -112,7 +113,7 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 
 - Novo campo de data/hora **local** (sem fuso) numa entidade: verificar a coluna com SQL nativo (`CAST(... AS CHAR)`); `LocalTime` precisa do `LocalTimeConverter`. Só `Instant` é persistido em UTC.
 
-- **Organização dos testes de integração:** uma classe por funcionalidade (`ReservarIntegracaoTest`, `CancelarIntegracaoTest`, `CheckinIntegracaoTest`, `EditarIntegracaoTest`, `CicloDeVidaIntegracaoTest`, `BloqueioIntegracaoTest`), todas `extends ReservaIntegracaoBase`. Funcionalidade nova = classe nova; helper comum = na base.
+- **Organização dos testes de integração:** uma classe por funcionalidade (`ReservarIntegracaoTest`, `CancelarIntegracaoTest`, `CheckinIntegracaoTest`, `EditarIntegracaoTest`, `CicloDeVidaIntegracaoTest`, `BloqueioIntegracaoTest`, `PreviaBloqueioIntegracaoTest`, `BloquearIntegracaoTest`), todas `extends ReservaIntegracaoBase`. Funcionalidade nova = classe nova; helper comum = na base.
 
 **Decisões de interpretação das regras:**
 - **RN09 — janela do check-in:** o minuto 15 inteiro ainda vale (reserva às 10:00 aceita check-in até 10:15:59). Constante única `LIMITE_CHECKIN = 16 min` no `ReservaService`; o job da etapa 2 deve usar **a mesma constante** (`NAO_COMPARECEU` quando `inicio + LIMITE_CHECKIN <= agora`), para não haver sobreposição nem buraco entre as regras.
@@ -125,12 +126,12 @@ Estas regras são o "contrato" do projeto. **Cada uma vira pelo menos um teste a
 1. ✅ **Ciclo de vida (RN08, RN09 check-in, RN10):** `cancelar`, `fazerCheckin`, `editar`.
 2. ✅ **Job RN09:** lógica no service/DAO e `CicloDeVidaListener` em `br.com.reserva.listener`. Logs via `java.util.logging`.
 2.1. ✅ **Bug do `LocalTime` corrigido (09/12):** com `hibernate.jdbc.time_zone=UTC`, o Hibernate 5.6 convertia também `LocalTime` para UTC (sala 07:00–22:00 em SP virava 10:00–01:00 e violava o `CHECK`; salas do script eram lidas como 04:00–17:00). Correção: `LocalTimeConverter` (`LocalTime` ↔ texto `"HH:mm:ss"`) com `@Convert` + `columnDefinition = "TIME"` em `Sala.abertura`/`fechamento` — a coluna continua `TIME` (tipo correto; o problema era o transporte, não o armazenamento). `SerieReserva.dataFim` (`LocalDate`) verificado: **não** é afetado. Testes em `MapeamentoDeHorariosTest` (conferem a coluna com `CAST(... AS CHAR)` nativo, pois gravar e reler pelo Hibernate esconderia o bug).
-3. 🟡 **Bloqueios (RN14):**
+3. ✅ **Bloqueios (RN14):**
    - ✅ **Parte 1:** `BloqueioDAO.existeBloqueio` + checagem no `reservar`/`editar` (ver tabela).
    - ✅ **Parte 2 — prévia:** `ReservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim)` (RN02 + `JOIN FETCH` do usuário, ordem cronológica) + `listarReservasAfetadas(salaId, inicio, fim)` (só leitura, sem lock). Testes em `PreviaBloqueioIntegracaoTest`.
    - **Decisão (09/12):** a funcionalidade de bloqueio fica em um **`BloqueioService`** próprio (com `Clock` injetado), para não inchar o `ReservaService`; `listarReservasAfetadas` migra para ele. O `BloqueioService` usa os DAOs diretamente e **não** chama o `ReservaService` (a transação do `bloquear` precisa ser uma só).
-   - **Parte 3 (próxima) — confirmação:** `BloqueioService.bloquear(salaId, inicio, fim, motivo, usuario)` devolvendo `List<Reserva>`: permissão (ADMINISTRADOR) → período válido (início no futuro, fim > início) → lock na sala → buscar `CONFIRMADA` do período → para cada uma `podeIrPara(CANCELADA)` + `setStatus` + log de notificação ao dono (RN14) → `persist` do `Bloqueio` → commit → devolver a lista. Tudo numa transação (tudo ou nada); **não** reutilizar o método `cancelar` (abre a própria transação e recusa reservas já iniciadas).
-4. **Recorrência (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
+   - ✅ **Parte 3 — confirmação:** `BloqueioService.bloquear` (ver tabela). Tudo numa transação (tudo ou nada); **não** reutiliza o método `cancelar` (abre a própria transação e recusa reservas já iniciadas). Lição: entidade buscada em **outra** sessão volta *detached* e o `setStatus` não é gravado.
+4. **Recorrência (próxima) (RN11–RN13):** gerar ocorrências no `ZoneId` da sala (diária, semanal em dias escolhidos, mensal) até a data final respeitando RN05; validar todas e devolver as conflitantes; opções "cancelar tudo" / "criar só as livres"; editar/cancelar "só esta / esta e as seguintes / todas".
 5. **Busca (RN07):** salas por recurso e capacidade mínima (e disponibilidade no horário).
 6. **Camada web (após o backend):** identificação sem senha (usuário na `HttpSession`), `Filter` de perfil para rotas de administrador, Servlets, JSPs/CSS/JS (frontend feito pelo agente), cadastro de salas/recursos e relatórios.
 
