@@ -1,10 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="cabecalho.jspf" %>
 <main class="agenda">
 <c:choose>
 <c:when test="${empty salas}">
 	<section class="cartao vazio-grande">
 		<h1>Nenhuma sala cadastrada</h1>
-		<p class="suave">Cadastre salas no banco para come�ar a reservar.</p>
+		<p class="suave">Cadastre salas no banco para começar a reservar.</p>
 	</section>
 </c:when>
 <c:otherwise>
@@ -100,8 +101,9 @@
 			<c:if test="${salaFunciona}">
 				<section class="cartao" id="nova-reserva">
 					<h2>Nova reserva</h2>
-					<form method="post" action="${raiz}/reservas" class="formulario">
-						<input type="hidden" name="acao" value="reservar">
+					<form method="post" action="${raiz}/reservas" class="formulario" data-formulario-reserva
+						data-acao-simples="${raiz}/reservas" data-acao-serie="${raiz}/series">
+						<input type="hidden" name="acao" value="reservar" data-campo-acao>
 						<input type="hidden" name="salaId" value="${sala.id}">
 						<input type="hidden" name="data" value="${dia}">
 						<label class="campo">
@@ -113,7 +115,7 @@
 								<span>Início</span>
 								<select name="inicio" data-inicio>
 									<c:forEach var="h" items="${horariosDeInicio}">
-										<option value="${h}">${h}</option>
+										<option value="${h}" ${h == param.inicio ? 'selected' : ''}>${h}</option>
 									</c:forEach>
 								</select>
 							</label>
@@ -121,16 +123,46 @@
 								<span>Fim</span>
 								<select name="fim" data-fim>
 									<c:forEach var="h" items="${horariosDeFim}" varStatus="volta">
-										<option value="${h}" ${volta.index == 3 ? 'selected' : ''}>${h}</option>
+										<option value="${h}" ${(empty param.fim and volta.index == 3) or h == param.fim ? 'selected' : ''}>${h}</option>
 									</c:forEach>
 								</select>
 							</label>
 						</div>
 						<label class="campo">
 							<span>Participantes <small class="suave">(máx. ${sala.capacidade})</small></span>
-							<input type="number" name="participantes" min="1" max="${sala.capacidade}" value="2" required>
+							<input type="number" name="participantes" min="1" max="${sala.capacidade}" value="${empty param.participantes ? 2 : fn:escapeXml(param.participantes)}" required>
 						</label>
-						<button type="submit" class="botao botao-primario">Reservar</button>
+						<label class="opcao-repetir">
+							<input type="checkbox" name="repetir" value="1" data-repetir>
+							<span>Repetir esta reserva</span>
+						</label>
+						<div class="repeticao" data-repeticao hidden>
+							<label class="campo">
+								<span>Frequência</span>
+								<select name="tipo" data-tipo>
+									<option value="SEMANAL">Toda semana</option>
+									<option value="DIARIA">Todo dia de funcionamento</option>
+									<option value="MENSAL">Todo mês, no mesmo dia</option>
+								</select>
+							</label>
+							<fieldset class="campo dias-semana" data-dias-semana>
+								<legend>Nos dias</legend>
+								<div class="opcoes-dia">
+									<c:forTokens var="item" items="MONDAY:Seg,TUESDAY:Ter,WEDNESDAY:Qua,THURSDAY:Qui,FRIDAY:Sex,SATURDAY:Sáb,SUNDAY:Dom" delims=",">
+										<c:set var="codigoDia" value="${fn:substringBefore(item, ':')}" />
+										<label class="opcao-dia">
+											<input type="checkbox" name="diasSemana" value="${codigoDia}" ${dia.dayOfWeek == codigoDia ? 'checked' : ''}>
+											<span>${fn:substringAfter(item, ':')}</span>
+										</label>
+									</c:forTokens>
+								</div>
+							</fieldset>
+							<label class="campo">
+								<span>Até <small class="suave">(no máximo ${hoje.plusDays(60)})</small></span>
+								<input type="date" name="dataFim" min="${dia}" max="${hoje.plusDays(60)}" data-data-fim>
+							</label>
+						</div>
+						<button type="submit" class="botao botao-primario" data-botao-reservar>Reservar</button>
 					</form>
 				</section>
 			</c:if>

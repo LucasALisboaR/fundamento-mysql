@@ -3,6 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
 	confirmarAntesDeEnviar();
 	manterFimDepoisDoInicio();
 	reservarAoClicarNaLinhaDoTempo();
+	destacarNovaReservaVindaDaBusca();
+	alternarRepeticao();
 });
 
 function enviarFiltrosAoMudar() {
@@ -39,7 +41,10 @@ function manterFimDepoisDoInicio() {
 		return;
 	}
 	inicio.addEventListener("change", () => {
-		if (emMinutos(fim.value) <= emMinutos(inicio.value)) {
+		if (!inicio.value) {
+			return;
+		}
+		if (!fim.value || emMinutos(fim.value) <= emMinutos(inicio.value)) {
 			selecionarMaisProximo(fim, emMinutos(inicio.value) + 60);
 		}
 	});
@@ -72,4 +77,41 @@ function reservarAoClicarNaLinhaDoTempo() {
 		cartao.classList.add("destaque");
 		cartao.querySelector("input[name=titulo]").focus({ preventScroll: true });
 	});
+}
+
+function destacarNovaReservaVindaDaBusca() {
+	const cartao = document.getElementById("nova-reserva");
+	if (!cartao || location.hash !== "#nova-reserva") {
+		return;
+	}
+	cartao.classList.add("destaque");
+	cartao.querySelector("input[name=titulo]").focus();
+}
+
+function alternarRepeticao() {
+	const form = document.querySelector("form[data-formulario-reserva]");
+	if (!form) {
+		return;
+	}
+	const repetir = form.querySelector("[data-repetir]");
+	const repeticao = form.querySelector("[data-repeticao]");
+	const tipo = form.querySelector("[data-tipo]");
+	const dias = form.querySelector("[data-dias-semana]");
+	const dataFim = form.querySelector("[data-data-fim]");
+	const acao = form.querySelector("[data-campo-acao]");
+	const botao = form.querySelector("[data-botao-reservar]");
+
+	const atualizar = () => {
+		const ligado = repetir.checked;
+		repeticao.hidden = !ligado;
+		dataFim.required = ligado;
+		dias.hidden = tipo.value !== "SEMANAL";
+		form.action = ligado ? form.dataset.acaoSerie : form.dataset.acaoSimples;
+		acao.value = ligado ? "previa" : "reservar";
+		botao.textContent = ligado ? "Ver ocorrências" : "Reservar";
+	};
+
+	repetir.addEventListener("change", atualizar);
+	tipo.addEventListener("change", atualizar);
+	atualizar();
 }

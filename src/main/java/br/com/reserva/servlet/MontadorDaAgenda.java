@@ -142,7 +142,7 @@ public class MontadorDaAgenda {
 		return horarios;
 	}
 
-	private String textoDoStatus(StatusReserva status) {
+	static String textoDoStatus(StatusReserva status) {
 		return switch (status) {
 		case CONFIRMADA -> "Confirmada";
 		case EM_USO -> "Em uso";
