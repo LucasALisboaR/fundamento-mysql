@@ -98,4 +98,20 @@ public class ReservaDAO {
 
 		return resultList;
 	}
+	
+	public List<Reserva> buscarProximasDoUsuario(Session session, Long usuarioId, Instant agora) {
+		Query<Reserva> query = session
+				.createQuery("SELECT r FROM Reserva r JOIN FETCH r.sala " 
+						+ "WHERE r.usuario.id = :usuarioId "
+						+ "AND r.fimUtc > :agora "
+						+ "AND r.status IN (:ativos) "
+						+ "ORDER BY r.inicioUtc",
+						Reserva.class)
+				.setParameter("usuarioId", usuarioId)
+				.setParameter("agora", agora)
+				.setParameter("ativos", List.of(StatusReserva.CONFIRMADA, StatusReserva.EM_USO));
+		List<Reserva> resultList = query.list();
+
+		return resultList;
+	}
 }

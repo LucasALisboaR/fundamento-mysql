@@ -8,10 +8,12 @@ import org.hibernate.Session;
 
 import br.com.config.HibernateUtils;
 import br.com.reserva.dao.BloqueioDAO;
+import br.com.reserva.dao.RecursoDAO;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
 import br.com.reserva.dao.UsuarioDAO;
 import br.com.reserva.model.Bloqueio;
+import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.Usuario;
@@ -22,7 +24,8 @@ public class ConsultaService {
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
 	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
-
+	private final RecursoDAO recursoDAO = new RecursoDAO();
+	
 	public List<Usuario> listarUsuarios() {
 		try (Session session = openSession()) {
 			return usuarioDAO.listarTodos(session);
@@ -38,6 +41,12 @@ public class ConsultaService {
 	public List<Sala> listarSalas() {
 		try (Session session = openSession()) {
 			return salaDAO.listarTodas(session);
+		}
+	}
+	
+	public List<Recurso> listarRecursos() {
+		try (Session session = openSession()) {
+			return recursoDAO.listarTodos(session);
 		}
 	}
 
@@ -67,5 +76,11 @@ public class ConsultaService {
 
 	private Session openSession() {
 		return HibernateUtils.getSessionFactory().openSession();
+	}
+	
+	public List<Reserva> listarProximasDoUsuario(Usuario usuario, Instant agora){
+		try (Session session = openSession()) {
+			return reservaDAO.buscarProximasDoUsuario(session, usuario.getId(), agora);
+		}
 	}
 }
