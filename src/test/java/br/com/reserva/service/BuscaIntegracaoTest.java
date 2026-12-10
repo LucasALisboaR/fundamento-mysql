@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.model.Recurso;
+import br.com.reserva.service.dto.SalaEncontrada;
 
 class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 

@@ -1,4 +1,4 @@
-package br.com.reserva.service;
+package br.com.reserva.service.dto;
 
 import java.time.Instant;
 

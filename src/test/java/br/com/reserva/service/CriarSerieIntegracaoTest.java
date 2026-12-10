@@ -18,6 +18,9 @@ import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.model.TipoRecorrencia;
+import br.com.reserva.service.dto.ModoDeCriacao;
+import br.com.reserva.service.dto.PedidoDeSerie;
+import br.com.reserva.service.dto.PreviaDaSerie;
 
 class CriarSerieIntegracaoTest extends ReservaIntegracaoBase {
 

@@ -24,6 +24,9 @@ import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
 import br.com.reserva.model.Usuario;
+import br.com.reserva.servlet.view.BloqueioNaAgenda;
+import br.com.reserva.servlet.view.MarcaDeHora;
+import br.com.reserva.servlet.view.ReservaNaAgenda;
 
 class MontadorDaAgendaTest {
 

@@ -20,6 +20,10 @@ import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
 import br.com.reserva.model.TipoRecorrencia;
 import br.com.reserva.model.Usuario;
+import br.com.reserva.service.dto.EscopoDaSerie;
+import br.com.reserva.service.dto.ModoDeCriacao;
+import br.com.reserva.service.dto.PedidoDeSerie;
+import br.com.reserva.service.dto.PreviaDaSerie;
 
 class EditarSerieIntegracaoTest extends ReservaIntegracaoBase {
 

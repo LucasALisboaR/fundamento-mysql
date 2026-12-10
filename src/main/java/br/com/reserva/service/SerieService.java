@@ -24,6 +24,12 @@ import br.com.reserva.model.SerieReserva;
 import br.com.reserva.model.StatusReserva;
 import br.com.reserva.model.TipoRecorrencia;
 import br.com.reserva.model.Usuario;
+import br.com.reserva.service.dto.EscopoDaSerie;
+import br.com.reserva.service.dto.ModoDeCriacao;
+import br.com.reserva.service.dto.Ocorrencia;
+import br.com.reserva.service.dto.OcorrenciaConflitante;
+import br.com.reserva.service.dto.PedidoDeSerie;
+import br.com.reserva.service.dto.PreviaDaSerie;
 
 public class SerieService {
 	private final Clock clock;

@@ -20,10 +20,9 @@ import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
+import br.com.reserva.service.dto.SalaEncontrada;
 
 public class BuscaService {
-	private final Clock clock;
-
 	private final RecursoDAO recursoDAO = new RecursoDAO();
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
@@ -31,7 +30,6 @@ public class BuscaService {
 	private final ReservaService reservaService;
 
 	public BuscaService(Clock clock) {
-		this.clock = clock;
 		this.reservaService = new ReservaService(clock);
 	}
 

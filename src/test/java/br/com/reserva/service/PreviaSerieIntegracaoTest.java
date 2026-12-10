@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.StatusReserva;
 import br.com.reserva.model.TipoRecorrencia;
+import br.com.reserva.service.dto.OcorrenciaConflitante;
+import br.com.reserva.service.dto.PedidoDeSerie;
+import br.com.reserva.service.dto.PreviaDaSerie;
 
 class PreviaSerieIntegracaoTest extends ReservaIntegracaoBase {
 

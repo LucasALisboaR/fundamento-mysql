@@ -10,6 +10,7 @@ import java.util.Set;
 
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.TipoRecorrencia;
+import br.com.reserva.service.dto.Ocorrencia;
 
 public class GeradorDeOcorrencias {
 
