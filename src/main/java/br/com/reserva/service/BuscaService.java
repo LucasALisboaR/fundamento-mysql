@@ -48,7 +48,7 @@ public class BuscaService {
 				throw new RegraNegocioException("O horário final deve ser depois do horário inicial.");
 			}
 
-			List<Recurso> pedidos = recursoDAO.buscarPorId(session, idsPedidos);
+			List<Recurso> pedidos = recursoDAO.buscarPorIds(session, idsPedidos);
 			List<Sala> salas = salaDAO.buscarPorCapacidadeMinima(session, capacidade);
 			List<SalaEncontrada> encontradas = new ArrayList<>();
 
