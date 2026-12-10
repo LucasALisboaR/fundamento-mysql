@@ -66,12 +66,38 @@ public class MontadorDaAgenda {
 		return marcas;
 	}
 
-	public List<String> horariosDeInicio(Sala sala) {
-		return horarios(sala.getAbertura(), sala.getFechamento().minus(INTERVALO));
+	public List<String> horariosDeInicio(Sala sala, LocalDate dia) {
+		LocalTime primeiro = primeiroInicioPossivel(sala, dia);
+		return primeiro == null ? List.of() : horarios(primeiro, sala.getFechamento().minus(INTERVALO));
 	}
 
-	public List<String> horariosDeFim(Sala sala) {
-		return horarios(sala.getAbertura().plus(INTERVALO), sala.getFechamento());
+	public List<String> horariosDeFim(Sala sala, LocalDate dia) {
+		LocalTime primeiro = primeiroInicioPossivel(sala, dia);
+		return primeiro == null ? List.of() : horarios(primeiro.plus(INTERVALO), sala.getFechamento());
+	}
+
+	private LocalTime primeiroInicioPossivel(Sala sala, LocalDate dia) {
+		LocalDate hoje = hoje(sala);
+		if (dia.isBefore(hoje)) {
+			return null;
+		}
+		LocalTime primeiro = sala.getAbertura();
+		if (dia.equals(hoje)) {
+			LocalTime agora = clock.instant().atZone(sala.getFuso()).toLocalTime();
+			long segundosPorIntervalo = INTERVALO.toSeconds();
+			long arredondado = (agora.toSecondOfDay() + segundosPorIntervalo - 1) / segundosPorIntervalo
+					* segundosPorIntervalo;
+			if (arredondado >= LocalTime.MAX.toSecondOfDay()) {
+				return null;
+			}
+			LocalTime proximo = LocalTime.ofSecondOfDay(arredondado);
+			if (proximo.isAfter(primeiro)) {
+				primeiro = proximo;
+			}
+		}
+		boolean cabeUmIntervalo = !primeiro.plus(INTERVALO).isAfter(sala.getFechamento())
+				&& primeiro.isBefore(sala.getFechamento());
+		return cabeUmIntervalo ? primeiro : null;
 	}
 
 	public List<ReservaNaAgenda> reservas(Sala sala, Usuario usuario, List<Reserva> reservasDoDia) {

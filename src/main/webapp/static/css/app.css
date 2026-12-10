@@ -239,7 +239,8 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .legenda-dica { margin-left: auto; font-style: italic; }
 .ponto { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.ponto-confirmada { background: var(--primaria); }
+.ponto-minha { background: var(--primaria); }
+.ponto-confirmada { background: #98a2b3; }
 .ponto-em_uso { background: var(--sucesso); }
 .ponto-concluida { background: #98a2b3; }
 .ponto-bloqueio { background: repeating-linear-gradient(45deg, #98a2b3 0 3px, #e4e7ec 3px 6px); }
@@ -293,7 +294,11 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 .bloco-confirmada { background: var(--primaria-clara); border-color: var(--primaria); color: #312e81; }
 .bloco-em_uso { background: var(--sucesso-claro); border-color: var(--sucesso); color: #14532d; }
 .bloco-concluida { background: var(--neutro-claro); border-color: #98a2b3; color: var(--texto-suave); box-shadow: none; }
-.bloco-minha { outline: 2px solid currentColor; outline-offset: -2px; }
+.bloco-confirmada:not(.bloco-minha) { background: #f1f3f8; border-color: #98a2b3; color: #344054; }
+.bloco-em_uso:not(.bloco-minha) { background: #eef6f1; border-color: #86c79e; color: #345b43; }
+.bloco-minha.bloco-confirmada { background: var(--primaria); border-color: var(--primaria-escura); color: #fff; }
+.bloco-minha.bloco-em_uso { background: var(--sucesso); border-color: #15803d; color: #fff; }
+.bloco-minha.bloco-concluida { border-color: var(--primaria); border-style: dashed; }
 
 .bloco-bloqueio {
 	background: repeating-linear-gradient(45deg, #f2f4f7 0 8px, #e4e7ec 8px 16px);
@@ -349,7 +354,8 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 	font-size: .9rem;
 }
 
-.item-minha { border-color: #c7d2fe; background: #fafaff; }
+.item-minha { border-color: var(--primaria); border-left-width: 4px; background: #fafaff; }
+.tag-minha { background: var(--primaria); color: #fff; }
 .item-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .item-acoes { display: flex; gap: 8px; margin-top: 6px; }
 .item-acoes form { margin: 0; }

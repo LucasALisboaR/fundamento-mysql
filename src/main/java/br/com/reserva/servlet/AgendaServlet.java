@@ -45,11 +45,12 @@ public class AgendaServlet extends HttpServlet {
 		req.setAttribute("hoje", hoje);
 		req.setAttribute("diaPorExtenso", montador.porExtenso(dia));
 		req.setAttribute("salaFunciona", sala.getDiasFuncionamento().contains(dia.getDayOfWeek()));
+		req.setAttribute("diaPassado", dia.isBefore(hoje));
 		req.setAttribute("horasAbertas", montador.horasAbertas(sala));
 		req.setAttribute("aberturaEmMinutos", sala.getAbertura().toSecondOfDay() / 60);
 		req.setAttribute("marcasDeHora", montador.marcasDeHora(sala));
-		req.setAttribute("horariosDeInicio", montador.horariosDeInicio(sala));
-		req.setAttribute("horariosDeFim", montador.horariosDeFim(sala));
+		req.setAttribute("horariosDeInicio", montador.horariosDeInicio(sala, dia));
+		req.setAttribute("horariosDeFim", montador.horariosDeFim(sala, dia));
 		req.setAttribute("reservas",
 				montador.reservas(sala, UsuarioLogado.de(req), consulta.listarReservasDoDia(sala, dia)));
 		req.setAttribute("bloqueios", montador.bloqueios(sala, dia, consulta.listarBloqueiosDoDia(sala, dia)));

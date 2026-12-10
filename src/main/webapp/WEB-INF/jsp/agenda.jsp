@@ -62,7 +62,8 @@
 			</c:when>
 			<c:otherwise>
 				<div class="legenda">
-					<span><i class="ponto ponto-confirmada"></i>Confirmada</span>
+					<span><i class="ponto ponto-minha"></i>Minhas</span>
+					<span><i class="ponto ponto-confirmada"></i>De outras pessoas</span>
 					<span><i class="ponto ponto-em_uso"></i>Em uso</span>
 					<span><i class="ponto ponto-concluida"></i>Concluída</span>
 					<span><i class="ponto ponto-bloqueio"></i>Bloqueio</span>
@@ -101,6 +102,14 @@
 			<c:if test="${salaFunciona}">
 				<section class="cartao" id="nova-reserva">
 					<h2>Nova reserva</h2>
+					<c:choose>
+					<c:when test="${empty horariosDeInicio}">
+						<p class="vazio">
+							${diaPassado ? 'Não é possível reservar em um dia que já passou.' : 'Não há mais horários disponíveis hoje nesta sala.'}
+						</p>
+						<a class="botao botao-contorno" href="${raiz}/agenda?salaId=${sala.id}&amp;data=${diaSeguinte}">Ver o dia seguinte ›</a>
+					</c:when>
+					<c:otherwise>
 					<form method="post" action="${raiz}/reservas" class="formulario" data-formulario-reserva
 						data-acao-simples="${raiz}/reservas" data-acao-serie="${raiz}/series">
 						<input type="hidden" name="acao" value="reservar" data-campo-acao>
@@ -164,6 +173,8 @@
 						</div>
 						<button type="submit" class="botao botao-primario" data-botao-reservar>Reservar</button>
 					</form>
+					</c:otherwise>
+					</c:choose>
 				</section>
 			</c:if>
 
@@ -177,7 +188,10 @@
 						<li class="item-reserva ${r.minha() ? 'item-minha' : ''}">
 							<div class="item-topo">
 								<strong><c:out value="${r.titulo()}" /></strong>
-								<span class="tag tag-${r.status()}">${r.statusTexto()}</span>
+								<span class="tags">
+									<c:if test="${r.minha()}"><span class="tag tag-minha">Sua</span></c:if>
+									<span class="tag tag-${r.status()}">${r.statusTexto()}</span>
+								</span>
 							</div>
 							<p class="suave">${r.horario()} · <c:out value="${r.dono()}" /> · ${r.participantes()} pessoa(s)</p>
 							<c:if test="${r.podeFazerCheckin() or r.podeCancelar()}">

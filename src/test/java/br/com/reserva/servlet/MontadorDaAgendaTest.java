@@ -106,8 +106,9 @@ class MontadorDaAgendaTest {
 
 	@Test
 	void ofereceHorariosDe15Em15DentroDoFuncionamento() {
-		List<String> inicios = montador.horariosDeInicio(sala);
-		List<String> fins = montador.horariosDeFim(sala);
+		LocalDate amanha = LocalDate.of(2026, 12, 8);
+		List<String> inicios = montador.horariosDeInicio(sala, amanha);
+		List<String> fins = montador.horariosDeFim(sala, amanha);
 
 		assertEquals("07:00", inicios.get(0));
 		assertEquals("19:45", inicios.get(inicios.size() - 1));
@@ -117,10 +118,43 @@ class MontadorDaAgendaTest {
 	}
 
 	@Test
+	void hojeOsHorariosComecamNoProximoQuartoDeHora() {
+		MontadorDaAgenda as0951 = montadorAs("2026-12-07T09:51");
+
+		assertEquals("10:00", as0951.horariosDeInicio(sala, LocalDate.of(2026, 12, 7)).get(0));
+		assertEquals("10:15", as0951.horariosDeFim(sala, LocalDate.of(2026, 12, 7)).get(0));
+	}
+
+	@Test
+	void hojeNoMinutoExatoOHorarioAtualAindaValePoisNaoEstaNoPassado() {
+		assertEquals("09:00", montador.horariosDeInicio(sala, LocalDate.of(2026, 12, 7)).get(0));
+	}
+
+	@Test
+	void hojeAntesDaAberturaComecaNaAbertura() {
+		MontadorDaAgenda as0530 = montadorAs("2026-12-07T05:30");
+
+		assertEquals("07:00", as0530.horariosDeInicio(sala, LocalDate.of(2026, 12, 7)).get(0));
+	}
+
+	@Test
+	void hojeSemTempoParaUmQuartoDeHoraNaoOfereceHorario() {
+		MontadorDaAgenda as1950 = montadorAs("2026-12-07T19:50");
+
+		assertTrue(as1950.horariosDeInicio(sala, LocalDate.of(2026, 12, 7)).isEmpty());
+		assertTrue(as1950.horariosDeFim(sala, LocalDate.of(2026, 12, 7)).isEmpty());
+	}
+
+	@Test
+	void diaPassadoNaoOfereceHorario() {
+		assertTrue(montador.horariosDeInicio(sala, LocalDate.of(2026, 12, 4)).isEmpty());
+	}
+
+	@Test
 	void salaQueFechaNoFimDoDiaNaoDaVoltaNaMeiaNoite() {
 		Sala fechaAs2345 = sala(LocalTime.of(22, 0), LocalTime.of(23, 45));
 
-		List<String> fins = montador.horariosDeFim(fechaAs2345);
+		List<String> fins = montador.horariosDeFim(fechaAs2345, LocalDate.of(2026, 12, 8));
 		List<MarcaDeHora> marcas = montador.marcasDeHora(fechaAs2345);
 
 		assertEquals("23:45", fins.get(fins.size() - 1));
