@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import br.com.reserva.IntegracaoMySqlTest;
 import br.com.reserva.model.Bloqueio;
 import br.com.reserva.model.Perfil;
+import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
@@ -73,12 +74,25 @@ abstract class ReservaIntegracaoBase extends IntegracaoMySqlTest {
 	}
 
 	protected Sala gravarSala(String nome) {
-		Sala s = new Sala(nome, 10, SP, LocalTime.of(7, 0), LocalTime.of(20, 0));
+		return gravarSala(nome, 10);
+	}
+
+	protected Sala gravarSala(String nome, int capacidade, Recurso... recursos) {
+		Sala s = new Sala(nome, capacidade, SP, LocalTime.of(7, 0), LocalTime.of(20, 0));
 		for (DayOfWeek dia : EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)) {
 			s.addDiaFuncionamento(dia);
 		}
+		for (Recurso recurso : recursos) {
+			s.addRecurso(recurso);
+		}
 		persistir(s);
 		return s;
+	}
+
+	protected Recurso gravarRecurso(String nome) {
+		Recurso r = new Recurso(nome);
+		persistir(r);
+		return r;
 	}
 
 	protected Bloqueio gravarBloqueio(Sala s, String inicioLocal, String fimLocal) {

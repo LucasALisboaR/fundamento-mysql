@@ -22,5 +22,11 @@ public class SalaDAO {
 	public List<Sala> listarTodas(Session session) {
 		return session.createQuery("SELECT s FROM Sala s ORDER BY s.nome", Sala.class).list();
 	}
+	
+	public List<Sala> buscarPorCapacidadeMinima(Session session, int capacidadeMinima){
+		return session.createQuery("SELECT s FROM Sala s WHERE s.capacidade >= :capacidadeMinima ORDER BY s.nome", Sala.class)
+				.setParameter("capacidadeMinima", capacidadeMinima)
+				.list();
+	}
 
 }
