@@ -9,6 +9,7 @@ public class HibernateUtils {
     static {
         try {
         	Configuration configuration = new Configuration().configure("hibernate.cfg.xml");
+        	// Os testes apontam para o MySQL do Testcontainers via System.getProperty.
         	for (String chave : new String[] { "hibernate.connection.url",
         			"hibernate.connection.username", "hibernate.connection.password" }) {
         		String valor = System.getProperty(chave);
@@ -16,9 +17,18 @@ public class HibernateUtils {
         			configuration.setProperty(chave, valor);
         		}
         	}
+        	// A senha não fica no hibernate.cfg.xml: vem da mesma variável do .env do Docker.
+        	if (configuration.getProperty("hibernate.connection.password") == null) {
+        		String senha = System.getenv("MYSQL_ROOT_PASSWORD");
+        		if (senha == null) {
+        			throw new IllegalStateException("Defina a variável de ambiente MYSQL_ROOT_PASSWORD "
+        					+ "com a mesma senha do .env (no Eclipse: Run Configurations > Tomcat > Environment).");
+        		}
+        		configuration.setProperty("hibernate.connection.password", senha);
+        	}
 
         	sessionFactory = configuration.buildSessionFactory();
-            
+
         } catch (Throwable ex) {
             System.err.println("Erro ao criar SessionFactory");
             throw new ExceptionInInitializerError(ex);

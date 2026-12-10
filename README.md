@@ -25,7 +25,7 @@ Este projeto é um exercício de nivelamento. As regras de negócio estão descr
 ## Estrutura
 
 ```
-reserva-salas/
+fundamento-mysql/
 ├── docker/
 │   └── init/
 │       └── 01-reserva-salas.sql   script de criação do banco e dados iniciais
@@ -82,11 +82,15 @@ A conexão com o banco fica em `src/main/resources/hibernate.cfg.xml`:
 
 - URL: `jdbc:mysql://localhost:3306/reserva_salas?useSSL=false&amp;allowPublicKeyRetrieval=true`
 - Usuário: `root`
-- Senha: definida diretamente no arquivo
+- Senha: **não fica no arquivo**. A aplicação lê a variável de ambiente `MYSQL_ROOT_PASSWORD`, a mesma do `.env`.
 
-**Regra importante:** a senha do `hibernate.cfg.xml` precisa ser igual à senha do `.env`. Se forem diferentes, a aplicação não conecta.
+No Eclipse, configure a variável uma vez no Tomcat:
 
-> **Limitação conhecida:** a senha está versionada no `hibernate.cfg.xml`. Isso é aceitável apenas porque o banco roda localmente, para estudo. Não use essa configuração em ambiente real.
+1. Clique duas vezes no Tomcat na view *Servers* → *Open launch configuration*.
+2. Aba *Environment* → *Add*: nome `MYSQL_ROOT_PASSWORD`, valor igual ao do `.env`.
+3. *Apply* e reinicie o Tomcat.
+
+Sem a variável, a aplicação não sobe e o log mostra `IllegalStateException: Defina a variável de ambiente MYSQL_ROOT_PASSWORD...`.
 
 ## Como rodar
 
@@ -95,9 +99,11 @@ A conexão com o banco fica em `src/main/resources/hibernate.cfg.xml`:
 3. Faça *Project → Clean*.
 4. Adicione o projeto ao Tomcat 9 em *Servers → Add and Remove*.
 5. Inicie o Tomcat.
-6. Acesse `http://localhost:8080/reserva-salas/` (o nome da aplicação pode variar conforme o Eclipse; confira no Servers view).
+6. Acesse `http://localhost:8080/java-mysql-fundamentos/`.
 
-As telas ainda estão em desenvolvimento. Este README será atualizado quando as rotas estiverem prontas.
+O caminho é o nome do projeto no Eclipse (`java-mysql-fundamentos`, herdado do projeto-base, definido no `.project`). Se o projeto tiver outro nome na sua máquina, confira em *Servers* → clique duas vezes no Tomcat → aba *Modules*, coluna *Path*.
+
+Sem usuário escolhido, qualquer rota leva para `/entrar`. Depois de escolher, a página inicial é a agenda.
 
 ## Testes
 
@@ -112,9 +118,11 @@ Os testes de regras (RN01 a RN14) rodam sem banco. Os testes de integração pre
 | Sintoma | Causa provável | Solução |
 |---|---|---|
 | `Public Key Retrieval is not allowed` | Falta o parâmetro na URL | Confira `allowPublicKeyRetrieval=true` na URL, com `&amp;` no XML |
-| `Access denied for user 'root'` | Senha do `hibernate.cfg.xml` diferente da do container | Iguale as duas senhas e recrie o container se necessário |
+| `Defina a variável de ambiente MYSQL_ROOT_PASSWORD` | Variável não configurada no Tomcat | Veja "Configuração da aplicação" |
+| `Access denied for user 'root'` | Valor de `MYSQL_ROOT_PASSWORD` no Tomcat diferente da senha com que o volume foi criado | Iguale ao `.env`; se o `.env` mudou depois da primeira subida, `docker compose down -v` e subir de novo |
+| `Host '127.0.0.1' is not allowed to connect` | Inicialização do MySQL interrompida no meio (volume incompleto) | `docker compose down -v` e subir de novo, esperando o log `ready for connections` |
 | Tabelas não existem | O volume já existia quando o script foi criado | `docker compose down -v` e subir de novo |
-| 404 em `/tasks` ou nas rotas | Tomcat 10 ou superior, ou aplicação não publicada | Use Tomcat 9 e confira o deploy no Servers view |
+| 404 nas rotas | Tomcat 10 ou superior, ou aplicação não publicada | Use Tomcat 9 e confira o deploy no Servers view |
 | `ClassNotFoundException` para uma entidade | Classe ausente no `hibernate.cfg.xml` | Adicione `<mapping class="..."/>` com o pacote correto |
 | Alteração não aparece no servidor | Deploy antigo | *Project → Clean* e reinicie o Tomcat |
 
