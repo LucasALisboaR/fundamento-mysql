@@ -9,7 +9,6 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 
 import br.com.config.HibernateUtils;
-import br.com.reserva.dao.BloqueioDAO;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
 import br.com.reserva.model.Bloqueio;
@@ -25,7 +24,6 @@ public class BloqueioService {
 
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
-	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
 	private static final Logger LOG = Logger.getLogger(BloqueioService.class.getName());
 
 	public BloqueioService(Clock clock) {
