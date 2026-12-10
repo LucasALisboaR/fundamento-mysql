@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.List;
 
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -26,7 +25,7 @@ public class ReservaService {
 	private static final Duration ANTECEDENCIA_MAXIMA_DURATION = Duration.ofDays(60);
 	private static final Duration DURACAO_MINIMA = Duration.ofMinutes(15);
 	private static final Duration DURACAO_MAXIMA = Duration.ofHours(4);
-	private static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
+	public static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
 	private static final String RESERVA_NAO_EXISTE = "A reserva não existe.";
 
 	private final Clock clock;

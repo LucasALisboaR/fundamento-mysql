@@ -76,4 +76,11 @@ public class ReservaDAO {
 
 		return resultList;
 	}
+
+	public List<Reserva> buscarDaSalaNoPeriodo(Session session, Long salaId, Instant inicio, Instant fim) {
+		return session
+				.createQuery("SELECT r FROM Reserva r JOIN FETCH r.usuario WHERE r.sala.id = :salaId "
+						+ "AND r.inicioUtc < :fim AND r.fimUtc > :inicio ORDER BY r.inicioUtc", Reserva.class)
+				.setParameter("salaId", salaId).setParameter("inicio", inicio).setParameter("fim", fim).list();
+	}
 }
