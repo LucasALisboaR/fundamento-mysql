@@ -16,11 +16,13 @@ class CancelarIntegracaoTest extends ReservaIntegracaoBase {
 	void donoCancelaAPropriaReservaAntesDoInicio() {
 	    Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
-	    service.cancelar(r.getId(), usuario);
+	    Reserva cancelada = service.cancelar(r.getId(), usuario);
 
+	    assertEquals(r.getId(), cancelada.getId());
+	    assertEquals(StatusReserva.CANCELADA, cancelada.getStatus());
 	    assertEquals(StatusReserva.CANCELADA, statusNoBanco(r.getId()));
 	}
-	
+
 	@Test
 	void outroUsuarioAdmCancelaAReserva() {
 	    Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));

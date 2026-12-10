@@ -68,8 +68,9 @@ public class ReservaDAO {
 
 	public List<Reserva> buscarConfirmadasNoPeriodo(Session session, Long salaId, Instant inicio, Instant fim) {
 		Query<Reserva> query = session
-				.createQuery("SELECT r FROM Reserva r " + "JOIN FETCH r.usuario " + "WHERE r.sala.id = :salaId " + "AND r.status = :confirmada "
-						+ "AND r.inicioUtc < :fim " + "AND r.fimUtc > :inicio " + "ORDER BY r.inicioUtc" , Reserva.class)
+				.createQuery("SELECT r FROM Reserva r " + "JOIN FETCH r.usuario " + "WHERE r.sala.id = :salaId "
+						+ "AND r.status = :confirmada " + "AND r.inicioUtc < :fim " + "AND r.fimUtc > :inicio "
+						+ "ORDER BY r.inicioUtc", Reserva.class)
 				.setParameter("salaId", salaId).setParameter("confirmada", StatusReserva.CONFIRMADA)
 				.setParameter("inicio", inicio).setParameter("fim", fim);
 		List<Reserva> resultList = query.list();
@@ -82,5 +83,19 @@ public class ReservaDAO {
 				.createQuery("SELECT r FROM Reserva r JOIN FETCH r.usuario WHERE r.sala.id = :salaId "
 						+ "AND r.inicioUtc < :fim AND r.fimUtc > :inicio ORDER BY r.inicioUtc", Reserva.class)
 				.setParameter("salaId", salaId).setParameter("inicio", inicio).setParameter("fim", fim).list();
+	}
+
+	public List<Reserva> buscarFuturasConfirmadasDaSerieETrava(Session session, Long serieId, Instant aPartirDe,
+			Instant agora) {
+		Query<Reserva> query = session
+				.createQuery("FROM Reserva r " + "WHERE r.serie.id = :serieId " + "AND r.status = :confirmada "
+						+ "AND r.inicioUtc >= :aPartirDe " + "AND r.inicioUtc > :agora " + "ORDER BY r.inicioUtc",
+						Reserva.class)
+				.setParameter("serieId", serieId).setParameter("confirmada", StatusReserva.CONFIRMADA)
+				.setParameter("aPartirDe", aPartirDe).setParameter("agora", agora)
+				.setLockMode(LockModeType.PESSIMISTIC_WRITE);
+		List<Reserva> resultList = query.list();
+
+		return resultList;
 	}
 }

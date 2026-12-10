@@ -92,7 +92,7 @@ public class ReservaService {
 		}
 
 		if (participantes > sala.getCapacidade()) {
-			throw new RegraNegocioException("O número de participantes execede a capacidade da sala.");
+			throw new RegraNegocioException("O número de participantes excede a capacidade da sala.");
 		}
 	}
 
@@ -128,7 +128,7 @@ public class ReservaService {
 		}
 	}
 
-	public void cancelar(Long reservaId, Usuario usuario) {
+	public Reserva cancelar(Long reservaId, Usuario usuario) {
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
@@ -158,6 +158,7 @@ public class ReservaService {
 				reserva.setStatus(StatusReserva.CANCELADA);
 
 				tx.commit();
+				return reserva;
 			} catch (RuntimeException e) {
 				tx.rollback();
 				throw e;
@@ -226,6 +227,11 @@ public class ReservaService {
 				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
 				if (!donoDaReserva) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
+				}
+				
+				boolean trocaDeSala = !reserva.getSala().getId().equals(salaId);
+				if (reserva.getSerie() != null && trocaDeSala) {
+					throw new RegraNegocioException("Para trocar de sala, a alteração deve valer para todas as reservas da série.");
 				}
 
 				boolean reservaConfirmada = reserva.getStatus().equals(StatusReserva.CONFIRMADA);

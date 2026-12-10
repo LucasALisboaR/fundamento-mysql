@@ -5,12 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
+import br.com.reserva.model.TipoRecorrencia;
 import br.com.reserva.model.Usuario;
 
 class EditarIntegracaoTest extends ReservaIntegracaoBase {
@@ -185,5 +190,23 @@ class EditarIntegracaoTest extends ReservaIntegracaoBase {
 		service.editar(999999L, sala.getId(), null, null, null, usuario));
 
 		assertEquals("A reserva não existe.", e.getMessage());
+	}
+
+	@Test
+	void reservaDeSerieNaoTrocaDeSalaSozinha() {
+		new SerieService(clock).criar(new PedidoDeSerie(sala.getId(), "Daily", 5, LocalDate.parse("2026-12-08"),
+				LocalDate.parse("2026-12-08"), LocalTime.of(10, 0), LocalTime.of(11, 0), TipoRecorrencia.DIARIA, null),
+				ModoDeCriacao.TUDO_OU_NADA, usuario);
+		Long id;
+		try (Session session = sessionFactory().openSession()) {
+			id = session.createQuery("select r.id from Reserva r", Long.class).getSingleResult();
+		}
+		Sala salaB = gravarSala("Sala B");
+
+		RegraNegocioException e = assertThrows(RegraNegocioException.class,
+				() -> service.editar(id, salaB.getId(), null, null, null, usuario));
+
+		assertEquals("Para trocar de sala, a alteração deve valer para todas as reservas da série.", e.getMessage());
+		assertEquals(sala.getId(), salaIdNoBanco(id));
 	}
 }

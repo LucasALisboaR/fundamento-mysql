@@ -2,7 +2,10 @@ package br.com.reserva.service;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +16,8 @@ import br.com.config.HibernateUtils;
 import br.com.reserva.dao.BloqueioDAO;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
+import br.com.reserva.dao.SerieReservaDAO;
+import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.SerieReserva;
@@ -26,6 +31,7 @@ public class SerieService {
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
+	private final SerieReservaDAO serieReservaDao = new SerieReservaDAO();
 	private final ReservaService reservaService;
 
 	public SerieService(Clock clock) {
@@ -59,7 +65,7 @@ public class SerieService {
 				validarSerie(sala, pedido);
 
 				PreviaDaSerie resultadoDaSerie = classificar(session, sala, pedido, usuario);
-				
+
 				if (modo != ModoDeCriacao.SO_LIVRES && !resultadoDaSerie.conflitantes().isEmpty()) {
 					throw new RegraNegocioException("Há ocorrências em conflito; nenhuma reserva foi criada.");
 				}
@@ -84,6 +90,156 @@ public class SerieService {
 
 				tx.commit();
 				return resultadoDaSerie;
+			} catch (RuntimeException e) {
+				if (tx.isActive()) {
+					tx.rollback();
+				}
+				throw e;
+			}
+		}
+	}
+
+	public List<Reserva> cancelar(Long reservaId, EscopoDaSerie escopo, Usuario usuario) {
+
+		if (escopo == EscopoDaSerie.SO_ESTA) {
+			return List.of(reservaService.cancelar(reservaId, usuario));
+		}
+
+		try (Session session = openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+				Reserva reserva = reservaDAO.buscarPorId(session, reservaId);
+				if (reserva == null) {
+					throw new RegraNegocioException("A reserva não existe.");
+				}
+
+				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+				boolean usuarioAdm = usuario.getPerfil() == Perfil.ADMINISTRADOR;
+				if (!usuarioAdm && !donoDaReserva) {
+					throw new RegraNegocioException("Esta operação não é permitida.");
+				}
+
+				if (reserva.getSerie() == null) {
+					throw new RegraNegocioException("A reserva não faz parte de uma série.");
+				}
+
+				serieReservaDao.buscaUmETravaSerie(session, reserva.getSerie().getId());
+
+				Instant agora = clock.instant();
+				Instant aPartirDe = escopo == EscopoDaSerie.TODAS ? agora : reserva.getInicioUtc();
+				List<Reserva> canceladas = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session,
+						reserva.getSerie().getId(), aPartirDe, agora);
+
+				boolean escolhidaCancelavel = canceladas.stream().anyMatch(c -> c.getId().equals(reservaId));
+				if (!escolhidaCancelavel) {
+					throw new RegraNegocioException("A reserva não pode ser cancelada.");
+				}
+
+				for (Reserva cancelada : canceladas) {
+					if (!cancelada.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
+						throw new RegraNegocioException("A reserva não pode ser cancelada.");
+					}
+					cancelada.setStatus(StatusReserva.CANCELADA);
+				}
+
+				tx.commit();
+				return canceladas;
+			} catch (RuntimeException e) {
+				if (tx.isActive()) {
+					tx.rollback();
+				}
+				throw e;
+			}
+		}
+	}
+
+	public PreviaDaSerie editar(Long reservaId, EscopoDaSerie escopo, Long salaId, String titulo,
+			LocalTime novaHoraInicio, LocalTime novaHoraFim, Usuario usuario) {
+		try (Session session = openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+				
+				if (salaId == null) {
+					throw new RegraNegocioException("A sala é obrigatória.");
+				}
+
+				Sala sala = salaDAO.buscaUmETravaSala(session, salaId);
+				if (sala == null) {
+					throw new RegraNegocioException("A sala não existe.");
+				}
+
+				Reserva reserva = reservaDAO.buscarPorId(session, reservaId);
+				if (reserva == null) {
+					throw new RegraNegocioException("A reserva não existe.");
+				}
+
+				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+				if (!donoDaReserva) {
+					throw new RegraNegocioException("Esta operação não é permitida.");
+				}
+
+				if (reserva.getSerie() == null) {
+					throw new RegraNegocioException("A reserva não faz parte de uma série.");
+				}
+
+				Instant agora = clock.instant();
+				Instant aPartirDe = escopo == EscopoDaSerie.TODAS ? agora : reserva.getInicioUtc();
+
+				List<Reserva> alvo = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session,
+						reserva.getSerie().getId(), aPartirDe, agora);
+
+				if (escopo == EscopoDaSerie.SO_ESTA) {
+					alvo = alvo.stream().filter(r -> r.getId().equals(reservaId)).toList();
+				}
+
+				boolean escolhida = alvo.stream().anyMatch(c -> c.getId().equals(reservaId));
+				if (!escolhida) {
+					throw new RegraNegocioException("A alteração só é permitida antes do início da reserva.");
+				}
+				
+				boolean trocaDeSala = !reserva.getSala().getId().equals(salaId);
+				if (trocaDeSala && escopo != EscopoDaSerie.TODAS) {
+					throw new RegraNegocioException(
+							"Para trocar de sala, a alteração deve valer para todas as reservas da série.");
+				}
+
+				List<Ocorrencia> livres = new ArrayList<>();
+				List<OcorrenciaConflitante> conflitantes = new ArrayList<>();
+
+				for (Reserva r : alvo) {
+					ZonedDateTime inicioLocal = r.getInicioUtc().atZone(r.getSala().getFuso());
+					ZonedDateTime fimLocal = r.getFimUtc().atZone(r.getSala().getFuso());
+					LocalDate dia = inicioLocal.toLocalDate();
+					LocalTime horaInicio = novaHoraInicio != null ? novaHoraInicio : inicioLocal.toLocalTime();
+					LocalTime horaFim = novaHoraFim != null ? novaHoraFim : fimLocal.toLocalTime();
+
+					if (!horaFim.isAfter(horaInicio)) {
+						throw new RegraNegocioException("O horário final deve ser depois do horário inicial.");
+					}
+					
+					r.setInicioUtc(dia.atTime(horaInicio).atZone(sala.getFuso()).toInstant());
+					r.setFimUtc(dia.atTime(horaFim).atZone(sala.getFuso()).toInstant());
+					r.setSala(sala);
+					if (titulo != null && !titulo.isBlank()) {
+						r.setTitulo(titulo);
+					}
+
+					Ocorrencia ocorrencia = new Ocorrencia(r.getInicioUtc(), r.getFimUtc());
+					String motivo = motivoDoConflito(session, r);
+					if (motivo == null) {
+						livres.add(ocorrencia);
+					} else {
+						conflitantes.add(new OcorrenciaConflitante(ocorrencia, motivo));
+					}
+				}
+
+				PreviaDaSerie resultado = new PreviaDaSerie(livres, conflitantes);
+				if (!conflitantes.isEmpty()) {
+					tx.rollback();
+					return resultado;
+				}
+				tx.commit();
+				return resultado;
 			} catch (RuntimeException e) {
 				if (tx.isActive()) {
 					tx.rollback();
