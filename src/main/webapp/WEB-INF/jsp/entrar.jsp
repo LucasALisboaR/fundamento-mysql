@@ -1,8 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="cabecalho.jspf" %>
 <main class="entrar">
 	<section class="cartao entrar-cartao">
-		<h1>Quem est· usando?</h1>
-		<p class="suave">Escolha seu usu·rio para ver a agenda das salas.</p>
+		<h1>Quem est√° usando?</h1>
+		<p class="suave">Escolha seu usu√°rio para ver a agenda das salas.</p>
 		<form method="post" action="${raiz}/entrar" class="lista-usuarios">
 			<c:forEach var="u" items="${usuarios}">
 				<button type="submit" name="usuarioId" value="${u.id}" class="usuario-opcao">
@@ -11,11 +12,11 @@
 						<strong><c:out value="${u.nome}" /></strong>
 						<span class="tag ${u.perfil == 'ADMINISTRADOR' ? 'tag-admin' : 'tag-perfil'}">${u.perfil == 'ADMINISTRADOR' ? 'Administrador' : 'Colaborador'}</span>
 					</span>
-					<span class="seta" aria-hidden="true">->Üí</span>
+					<span class="seta" aria-hidden="true">‚Üí</span>
 				</button>
 			</c:forEach>
 			<c:if test="${empty usuarios}">
-				<p class="vazio">Nenhum usu·rio cadastrado. Confira o script em <code>docker/init</code>.</p>
+				<p class="vazio">Nenhum usu√°rio cadastrado. Confira o script em <code>docker/init</code>.</p>
 			</c:if>
 		</form>
 	</section>
