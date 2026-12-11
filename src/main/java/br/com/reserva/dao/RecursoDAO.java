@@ -37,7 +37,7 @@ public class RecursoDAO {
 		Long total = query.getSingleResult();
 		return total > 0;
 	}
-	
+
 	public boolean buscaSeRecursoEstaEmUso(Session session, Long id) {
 		String hql = "SELECT COUNT(s) FROM Sala s JOIN s.recursos r WHERE r.id = :id";
 		var query = session.createQuery(hql, Long.class).setParameter("id", id);

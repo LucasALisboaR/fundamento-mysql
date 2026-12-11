@@ -55,9 +55,7 @@ public class Sala extends BaseEntity {
 	@JoinTable(name = "sala_recurso", joinColumns = @JoinColumn(name = "sala_id"), inverseJoinColumns = @JoinColumn(name = "recurso_id"))
 	private Set<Recurso> recursos = new HashSet<>();
 
-	public Sala() {
-
-	}
+	public Sala() {	}
 
 	public Sala(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento) {
 		this.nome = nome;

@@ -12,10 +12,7 @@ public class BloqueioDAO {
 		String hql = "SELECT COUNT(b) FROM Bloqueio b " + "WHERE b.sala.id = :salaId " + "AND b.inicioUtc < :fim "
 				+ "AND b.fimUtc > :inicio ";
 
-
-		var query = session.createQuery(hql, Long.class)
-				.setParameter("salaId", salaId)
-				.setParameter("inicio", inicio)
+		var query = session.createQuery(hql, Long.class).setParameter("salaId", salaId).setParameter("inicio", inicio)
 				.setParameter("fim", fim);
 
 		Long total = query.getSingleResult();

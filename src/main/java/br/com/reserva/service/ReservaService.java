@@ -141,7 +141,6 @@ public class ReservaService {
 
 				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
 				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-
 				if (!donoDaReserva && !usuarioAdm) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}

@@ -11,7 +11,6 @@ import br.com.reserva.model.Sala;
 public class SalaDAO {
 
 	public Sala buscaUmETravaSala(Session session, Long id) {
-
 		return session.find(Sala.class, id, LockModeType.PESSIMISTIC_WRITE);
 	}
 
@@ -22,11 +21,11 @@ public class SalaDAO {
 	public List<Sala> listarTodas(Session session) {
 		return session.createQuery("SELECT s FROM Sala s ORDER BY s.nome", Sala.class).list();
 	}
-	
-	public List<Sala> buscarPorCapacidadeMinima(Session session, int capacidadeMinima){
-		return session.createQuery("SELECT s FROM Sala s WHERE s.capacidade >= :capacidadeMinima ORDER BY s.nome", Sala.class)
-				.setParameter("capacidadeMinima", capacidadeMinima)
-				.list();
+
+	public List<Sala> buscarPorCapacidadeMinima(Session session, int capacidadeMinima) {
+		return session
+				.createQuery("SELECT s FROM Sala s WHERE s.capacidade >= :capacidadeMinima ORDER BY s.nome", Sala.class)
+				.setParameter("capacidadeMinima", capacidadeMinima).list();
 	}
 
 }
