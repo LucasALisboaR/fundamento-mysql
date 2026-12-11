@@ -27,7 +27,11 @@ public class RecursoDAO {
 	}
 
 	public boolean existeComNome(Session session, String nome, Long ignorarId) {
-		String hql = "SELECT COUNT(b) FROM Recurso b " + "WHERE r.nome = :nome " + "AND r.id != :id ";
+		if (ignorarId == null) {
+			return session.createQuery("SELECT COUNT(r) FROM Recurso r WHERE r.nome = :nome", Long.class)
+					.setParameter("nome", nome).getSingleResult() > 0;
+		}
+		String hql = "SELECT COUNT(r) FROM Recurso r WHERE r.nome = :nome AND r.id <> :id";
 		var query = session.createQuery(hql, Long.class).setParameter("nome", nome).setParameter("id", ignorarId);
 
 		Long total = query.getSingleResult();

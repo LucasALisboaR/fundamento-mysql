@@ -27,6 +27,7 @@
 			<c:if test="${sessionScope.usuarioLogado.perfil == 'ADMINISTRADOR'}">
 				<a href="${raiz}/admin/bloqueios" class="${fn:startsWith(rotaAtual, '/admin/bloqueios') ? 'ativo' : ''}">Bloquear sala</a>
 				<a href="${raiz}/admin/salas" class="${fn:startsWith(rotaAtual, '/admin/salas') ? 'ativo' : ''}">Salas</a>
+				<a href="${raiz}/admin/relatorios" class="${fn:startsWith(rotaAtual, '/admin/relatorios') ? 'ativo' : ''}">Relatórios</a>
 			</c:if>
 		</nav>
 		<div class="topo-usuario">

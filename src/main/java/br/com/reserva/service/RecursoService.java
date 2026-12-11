@@ -19,7 +19,7 @@ public class RecursoService {
 			try {
 				validaRecurso(usuario, nome);
 
-				boolean nomeJaExiste = recursoDao.existeComNome(session, nome, null);
+				boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), null);
 				if (nomeJaExiste) {
 					throw new RegraNegocioException("Já existe um recurso com nome informado.");
 				}
@@ -47,10 +47,10 @@ public class RecursoService {
 				validaRecurso(usuario, nome);
 				Recurso recurso = recursoDao.buscarPorId(session, recursoId);
 				if (recurso == null) {
-					throw new RegraNegocioException("Recurso não encontrado");
+					throw new RegraNegocioException("Recurso não encontrado.");
 				}
 
-				boolean nomeJaExiste = recursoDao.existeComNome(session, nome, recursoId);
+				boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), recursoId);
 				if (nomeJaExiste) {
 					throw new RegraNegocioException("Já existe um recurso com nome informado.");
 				}
@@ -79,12 +79,12 @@ public class RecursoService {
 
 				Recurso recurso = recursoDao.buscarPorId(session, recursoId);
 				if (recurso == null) {
-					throw new RegraNegocioException("Recurso não encontrado");
+					throw new RegraNegocioException("Recurso não encontrado.");
 				}
 
 				boolean recursoEmUso = recursoDao.buscaSeRecursoEstaEmUso(session, recursoId);
 				if (recursoEmUso) {
-					throw new RegraNegocioException("O recurso está em uso, e não pode ser excluido");
+					throw new RegraNegocioException("O recurso está em uso e não pode ser excluído.");
 				}
 
 				session.delete(recurso);

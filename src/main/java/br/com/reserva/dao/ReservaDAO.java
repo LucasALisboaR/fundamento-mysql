@@ -98,7 +98,21 @@ public class ReservaDAO {
 
 		return resultList;
 	}
-	
+
+	public List<Object[]> contarPorStatusNoPeriodo(Session session, Long salaId, Instant inicio, Instant fim) {
+		return session
+				.createQuery("SELECT r.status, COUNT(r) FROM Reserva r "
+						+ "WHERE r.sala.id = :salaId "
+						+ "AND r.inicioUtc >= :inicio "
+						+ "AND r.inicioUtc < :fim "
+						+ "GROUP BY r.status",
+						Object[].class)
+				.setParameter("salaId", salaId)
+				.setParameter("inicio", inicio)
+				.setParameter("fim", fim)
+				.list();
+	}
+
 	public List<Reserva> buscarProximasDoUsuario(Session session, Long usuarioId, Instant agora) {
 		Query<Reserva> query = session
 				.createQuery("SELECT r FROM Reserva r JOIN FETCH r.sala " 
@@ -114,4 +128,5 @@ public class ReservaDAO {
 
 		return resultList;
 	}
+
 }

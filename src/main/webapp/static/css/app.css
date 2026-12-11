@@ -506,6 +506,17 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 .editar-recursos[open] summary { border-color: var(--primaria); color: var(--primaria); }
 .editar-recursos form { margin-top: 12px; padding: 12px; border: 1px dashed var(--borda); border-radius: var(--raio); background: var(--fundo); }
 
+.relatorio { display: grid; gap: 12px; }
+.tabela-rolagem { overflow-x: auto; }
+.tabela-relatorio { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabela-relatorio th, .tabela-relatorio td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: left; white-space: nowrap; }
+.tabela-relatorio thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); }
+.tabela-relatorio tbody tr:hover { background: var(--fundo); }
+.tabela-relatorio tfoot th, .tabela-relatorio tfoot td { border-bottom: 0; border-top: 2px solid var(--borda); background: var(--fundo); }
+.tabela-relatorio .numero { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-relatorio a { color: var(--primaria); text-decoration: none; font-weight: 600; }
+.relatorio-nota { font-size: .85rem; margin: 0; }
+
 @media (max-width: 900px) {
 	.agenda-corpo { grid-template-columns: 1fr; }
 	.agenda-lateral { position: static; }
