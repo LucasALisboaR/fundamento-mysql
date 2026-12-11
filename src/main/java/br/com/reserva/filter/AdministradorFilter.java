@@ -13,10 +13,6 @@ import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Usuario;
 import br.com.reserva.servlet.UsuarioLogado;
 
-/**
- * Rotas /admin/* só para ADMINISTRADOR. Não depende da ordem dos filtros: sem
- * usuário na sessão, manda para /entrar como o AutenticacaoFilter faria.
- */
 @WebFilter("/admin/*")
 public class AdministradorFilter extends HttpFilter {
 

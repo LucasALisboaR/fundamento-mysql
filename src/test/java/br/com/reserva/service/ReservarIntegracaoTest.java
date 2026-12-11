@@ -56,7 +56,7 @@ class ReservarIntegracaoTest extends ReservaIntegracaoBase {
 	}
 
 	@Test
-	void vinteThreadsNoMesmoHorarioSoUmaReservaEhCriada() throws Exception {
+	void vinteThreadsNoMesmoHorarioSoUmaReservaCriada() throws Exception {
 		int quantidade = 20;
 		ExecutorService executor = Executors.newFixedThreadPool(quantidade);
 		CountDownLatch largada = new CountDownLatch(1);

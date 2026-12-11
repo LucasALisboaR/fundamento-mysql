@@ -75,14 +75,14 @@
 						<div class="marca-hora" style="top: ${m.topo()}%"><span>${m.hora()}</span></div>
 					</c:forEach>
 					<c:forEach var="b" items="${bloqueios}">
-						<div class="bloco bloco-bloqueio" style="top: ${b.topo()}%; height: ${b.altura()}%">
+						<div class="bloco bloco-bloqueio ${b.altura() * horasAbertas * 0.6 <= 30 ? 'bloco-curto' : ''}" style="top: ${b.topo()}%; height: ${b.altura()}%">
 							<strong>Bloqueada</strong>
 							<span><c:out value="${b.motivo()}" /> · ${b.horario()}</span>
 						</div>
 					</c:forEach>
 					<c:forEach var="r" items="${reservas}">
 						<c:if test="${r.naLinhaDoTempo()}">
-							<div class="bloco bloco-${r.status()} ${r.minha() ? 'bloco-minha' : ''}"
+							<div class="bloco bloco-${r.status()} ${r.minha() ? 'bloco-minha' : ''} ${r.altura() * horasAbertas * 0.6 <= 30 ? 'bloco-curto' : ''}"
 								style="top: ${r.topo()}%; height: ${r.altura()}%"
 								title="${fn:escapeXml(r.titulo())} · ${r.horario()} · ${fn:escapeXml(r.dono())}">
 								<strong><c:out value="${r.titulo()}" /></strong>

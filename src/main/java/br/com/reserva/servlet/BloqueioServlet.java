@@ -23,11 +23,6 @@ import br.com.reserva.service.ConsultaService;
 import br.com.reserva.service.RegraNegocioException;
 import br.com.reserva.servlet.view.ReservaAfetada;
 
-/**
- * RN14: o administrador informa sala, período e motivo, vê as reservas que
- * serão canceladas (prévia, só leitura) e confirma. O servidor não guarda a
- * prévia: o bloquear cancela o que se sobrepõe no momento da confirmação.
- */
 @WebServlet("/admin/bloqueios")
 public class BloqueioServlet extends HttpServlet {
 
@@ -117,7 +112,6 @@ public class BloqueioServlet extends HttpServlet {
 		return new Pedido(sala, inicio, fim, motivo);
 	}
 
-	/** Datas digitadas no fuso da sala; o service recebe os instantes. */
 	private record Pedido(Sala sala, LocalDateTime inicioLocal, LocalDateTime fimLocal, String motivo) {
 		Instant inicio() {
 			return inicioLocal.atZone(sala.getFuso()).toInstant();

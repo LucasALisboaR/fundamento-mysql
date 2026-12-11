@@ -158,5 +158,9 @@ public class Sala extends BaseEntity {
 	public void removeRecurso(Recurso recurso) {
 		this.recursos.remove(recurso);
 	}
+	
+	public void zeraRecursos() {
+		this.recursos.clear();
+	}
 
 }
