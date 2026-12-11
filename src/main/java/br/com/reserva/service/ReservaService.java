@@ -8,6 +8,8 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
+import javax.xml.crypto.Data;
+
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
@@ -43,6 +45,7 @@ public class ReservaService {
 		Instant inicio = reserva.getInicioUtc();
 		Instant fim = reserva.getFimUtc();
 		ZoneId fusoSala = sala.getFuso();
+		
 
 		if (!fim.isAfter(inicio)) {
 			throw new RegraNegocioException("O fim da reserva deve ser depois do inicio.");

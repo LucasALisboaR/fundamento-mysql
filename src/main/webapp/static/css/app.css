@@ -479,6 +479,13 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 .edicao-dica { font-size: .85rem; margin-top: -6px; }
 .edicao-botao { width: auto; }
 
+.bloqueio > .aviso { margin: 0; }
+.bloqueio h2 { margin-bottom: 6px; }
+.lista-afetadas { margin: 12px 0 16px; }
+.item-afetada { grid-template-columns: 160px 110px 1fr; }
+.botao-perigo { background: var(--perigo); color: #fff; }
+.botao-perigo:hover { filter: brightness(.92); }
+
 @media (max-width: 900px) {
 	.agenda-corpo { grid-template-columns: 1fr; }
 	.agenda-lateral { position: static; }

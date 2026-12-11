@@ -2,6 +2,7 @@ package br.com.reserva.servlet;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
@@ -64,6 +65,17 @@ final class Parametros {
 			return LocalTime.parse(texto.trim());
 		} catch (DateTimeParseException e) {
 			throw new RegraNegocioException("Horário inválido.");
+		}
+	}
+
+	static LocalDateTime dataHoraOpcional(String texto) {
+		if (vazio(texto)) {
+			return null;
+		}
+		try {
+			return LocalDateTime.parse(texto.trim());
+		} catch (DateTimeParseException e) {
+			throw new RegraNegocioException("Data e hora inválidas.");
 		}
 	}
 

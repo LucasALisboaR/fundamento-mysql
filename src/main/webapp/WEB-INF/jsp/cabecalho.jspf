@@ -20,10 +20,13 @@
 	<c:if test="${not empty sessionScope.usuarioLogado}">
 		<c:set var="rotaAtual" value="${requestScope['javax.servlet.forward.servlet_path']}" />
 		<nav class="topo-nav" aria-label="Seções">
-			<c:set var="naAgenda" value="${rotaAtual != '/busca' and not fn:startsWith(rotaAtual, '/minhas-reservas')}" />
+			<c:set var="naAgenda" value="${rotaAtual != '/busca' and not fn:startsWith(rotaAtual, '/minhas-reservas') and not fn:startsWith(rotaAtual, '/admin')}" />
 			<a href="${raiz}/agenda" class="${naAgenda ? 'ativo' : ''}">Agenda</a>
 			<a href="${raiz}/busca" class="${rotaAtual == '/busca' ? 'ativo' : ''}">Encontrar sala</a>
 			<a href="${raiz}/minhas-reservas" class="${fn:startsWith(rotaAtual, '/minhas-reservas') ? 'ativo' : ''}">Minhas reservas</a>
+			<c:if test="${sessionScope.usuarioLogado.perfil == 'ADMINISTRADOR'}">
+				<a href="${raiz}/admin/bloqueios" class="${fn:startsWith(rotaAtual, '/admin/bloqueios') ? 'ativo' : ''}">Bloquear sala</a>
+			</c:if>
 		</nav>
 		<div class="topo-usuario">
 			<span class="avatar" aria-hidden="true">${fn:escapeXml(fn:substring(sessionScope.usuarioLogado.nome, 0, 1))}</span>
