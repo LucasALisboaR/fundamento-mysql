@@ -4,13 +4,10 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 import javax.servlet.ServletException;
@@ -19,38 +16,40 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.agenda.ConsultaService;
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.comum.web.Mensagens;
+import br.com.reserva.comum.web.Navegacao;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.sala.Sala;
+import br.com.reserva.sala.SalaService;
 
+/*
+ * Reserva recorrente (RN11/RN12). acao=previa só lê; acao=criar grava e volta
+ * para a agenda. O servidor não guarda a prévia: o pedido volta em campos
+ * hidden e o criar reclassifica tudo.
+ */
 @WebServlet("/series")
 public class SerieServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
-	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
-	private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("EEE, dd/MM/yyyy", PT_BR);
-	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-
 	private final SerieService serieService = new SerieService(Clock.systemUTC());
-	private final ConsultaService consulta = new ConsultaService();
+	private final SalaService salaService = new SalaService();
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		String acao = req.getParameter("acao");
 		try {
 			PedidoDeSerie pedido = lerPedido(req);
-			if ("criar".equals(acao)) {
+			if ("criar".equals(req.getParameter("acao"))) {
 				criar(req, resp, pedido);
 			} else {
 				mostrarPrevia(req, resp, pedido);
 			}
 		} catch (RegraNegocioException e) {
 			Mensagens.erro(req, e.getMessage());
-			resp.sendRedirect(voltarParaAgenda(req));
+			resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 		}
 	}
 
@@ -59,11 +58,10 @@ public class SerieServlet extends HttpServlet {
 		ModoDeCriacao modo = "SO_LIVRES".equals(req.getParameter("modo")) ? ModoDeCriacao.SO_LIVRES
 				: ModoDeCriacao.TUDO_OU_NADA;
 		try {
-			PreviaDaSerie criada = serieService.criar(pedido, modo, UsuarioLogado.de(req));
-			int quantidade = criada.livres().size();
+			int quantidade = serieService.criar(pedido, modo, UsuarioLogado.de(req)).livres().size();
 			Mensagens.sucesso(req, quantidade == 1 ? "Série criada com 1 reserva."
 					: "Série criada com " + quantidade + " reservas.");
-			resp.sendRedirect(voltarParaAgenda(req));
+			resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 		} catch (RegraNegocioException e) {
 			req.setAttribute("mensagemErro", e.getMessage() + " Confira a situação atualizada abaixo.");
 			mostrarPrevia(req, resp, pedido);
@@ -73,41 +71,30 @@ public class SerieServlet extends HttpServlet {
 	private void mostrarPrevia(HttpServletRequest req, HttpServletResponse resp, PedidoDeSerie pedido)
 			throws ServletException, IOException {
 		PreviaDaSerie previa = serieService.previa(pedido, UsuarioLogado.de(req));
-		Sala sala = consulta.buscarSala(pedido.salaId());
+		Sala sala = Parametros.obrigatorio(salaService.buscar(pedido.salaId()).orElse(null), "A sala não existe.");
 
-		List<Ocorrencia> todas = new ArrayList<>(previa.livres());
-		previa.conflitantes().forEach(c -> todas.add(c.ocorrencia()));
-		todas.sort(Comparator.comparing(Ocorrencia::inicio));
-
-		List<OcorrenciaNaTela> ocorrencias = new ArrayList<>();
-		for (Ocorrencia ocorrencia : todas) {
-			ocorrencias.add(paraTela(sala, ocorrencia, motivo(previa, ocorrencia)));
+		// Livres e conflitantes juntas, em ordem cronológica.
+		record Linha(Ocorrencia ocorrencia, String motivo) {
 		}
+		List<Linha> linhas = new ArrayList<>();
+		previa.livres().forEach(o -> linhas.add(new Linha(o, null)));
+		previa.conflitantes().forEach(c -> linhas.add(new Linha(c.ocorrencia(), c.motivo())));
+		linhas.sort(Comparator.comparing(l -> l.ocorrencia().inicio()));
 
 		req.setAttribute("sala", sala);
-		req.setAttribute("ocorrencias", ocorrencias);
+		req.setAttribute("ocorrencias",
+				linhas.stream().map(l -> OcorrenciaNaTela.de(sala, l.ocorrencia(), l.motivo())).toList());
 		req.setAttribute("quantidadeLivres", previa.livres().size());
 		req.setAttribute("quantidadeConflitantes", previa.conflitantes().size());
 		req.setAttribute("diasEscolhidos", diasPorExtenso(pedido.diasSemana()));
 		req.getRequestDispatcher("/WEB-INF/jsp/serie-previa.jsp").forward(req, resp);
 	}
 
-	private String motivo(PreviaDaSerie previa, Ocorrencia ocorrencia) {
-		return previa.conflitantes().stream().filter(c -> c.ocorrencia().equals(ocorrencia))
-				.map(OcorrenciaConflitante::motivo).findFirst().orElse(null);
-	}
-
-	private OcorrenciaNaTela paraTela(Sala sala, Ocorrencia ocorrencia, String motivo) {
-		ZonedDateTime inicio = ocorrencia.inicio().atZone(sala.getFuso());
-		ZonedDateTime fim = ocorrencia.fim().atZone(sala.getFuso());
-		return new OcorrenciaNaTela(DIA.format(inicio), HORA.format(inicio) + " – " + HORA.format(fim), motivo);
-	}
-
 	private String diasPorExtenso(Set<DayOfWeek> dias) {
 		List<String> nomes = new ArrayList<>();
 		for (DayOfWeek dia : DayOfWeek.values()) {
 			if (dias.contains(dia)) {
-				nomes.add(dia.getDisplayName(TextStyle.SHORT, PT_BR));
+				nomes.add(dia.getDisplayName(TextStyle.SHORT, Formatos.PT_BR));
 			}
 		}
 		return String.join(", ", nomes);
@@ -139,17 +126,6 @@ public class SerieServlet extends HttpServlet {
 			return TipoRecorrencia.valueOf(texto);
 		} catch (IllegalArgumentException | NullPointerException e) {
 			throw new RegraNegocioException("Escolha a frequência da repetição.");
-		}
-	}
-
-	private String voltarParaAgenda(HttpServletRequest req) {
-		String destino = req.getContextPath() + "/agenda";
-		try {
-			Long salaId = Long.valueOf(req.getParameter("salaId"));
-			LocalDate dia = LocalDate.parse(req.getParameter("data"));
-			return destino + "?salaId=" + salaId + "&data=" + dia;
-		} catch (RuntimeException e) {
-			return destino;
 		}
 	}
 }

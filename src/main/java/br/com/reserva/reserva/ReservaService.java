@@ -37,6 +37,21 @@ public class ReservaService {
 		this.regras = new RegrasDeReserva(clock);
 	}
 
+	/** Monta a reserva no fuso da sala e reserva. Devolve a reserva gravada. */
+	public Reserva reservar(PedidoDeReserva pedido, Usuario usuario) {
+		if (pedido.titulo() == null || pedido.titulo().isBlank()) {
+			throw new RegraNegocioException("Informe o título da reserva.");
+		}
+		Sala sala = Transacao.ler(session -> salaDAO.buscarPorId(session, pedido.salaId()))
+				.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
+
+		Reserva reserva = new Reserva(pedido.titulo().trim(), sala.instante(pedido.dia(), pedido.inicio()),
+				sala.instante(pedido.dia(), pedido.fim()), pedido.participantes(), StatusReserva.CONFIRMADA, null,
+				sala, usuario, null);
+		reservar(reserva);
+		return reserva;
+	}
+
 	public void reservar(Reserva reserva) {
 		regras.validar(reserva);
 		Transacao.executarSemRetorno(session -> {

@@ -2,6 +2,7 @@ package br.com.reserva.agenda;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,17 +14,21 @@ import br.com.reserva.comum.ReservaIntegracaoBase;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
+import br.com.reserva.sala.SalaService;
 import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.UsuarioService;
 
-class ConsultaIntegracaoTest extends ReservaIntegracaoBase {
+class AgendaIntegracaoTest extends ReservaIntegracaoBase {
 
 	private static final LocalDate DIA_8 = LocalDate.of(2026, 12, 8);
 
-	private final ConsultaService consulta = new ConsultaService();
+	private final AgendaService agenda = new AgendaService(clock);
+	private final SalaService salas = new SalaService();
+	private final UsuarioService usuarios = new UsuarioService();
 
 	private List<Long> idsDasReservasDoDia8() {
-		return consulta.listarReservasDoDia(sala, DIA_8).stream().map(Reserva::getId).toList();
+		return agenda.carregar(sala.getId(), DIA_8).reservas().stream().map(Reserva::getId).toList();
 	}
 
 	private Reserva gravarComStatus(String inicioLocal, String fimLocal, StatusReserva status) {
@@ -64,7 +69,7 @@ class ConsultaIntegracaoTest extends ReservaIntegracaoBase {
 	void nomeDoDonoFicaAcessivelDepoisDeFecharASessao() {
 		gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
-		Reserva lida = consulta.listarReservasDoDia(sala, DIA_8).get(0);
+		Reserva lida = agenda.carregar(sala.getId(), DIA_8).reservas().get(0);
 
 		assertEquals("Lucas Lisboa", lida.getUsuario().getNome());
 	}
@@ -76,7 +81,7 @@ class ConsultaIntegracaoTest extends ReservaIntegracaoBase {
 		gravarBloqueio(sala, "2026-12-09T10:00", "2026-12-09T12:00");
 		gravarBloqueio(gravarSala("Sala B"), "2026-12-08T10:00", "2026-12-08T12:00");
 
-		List<Bloqueio> doDia = consulta.listarBloqueiosDoDia(sala, DIA_8);
+		List<Bloqueio> doDia = agenda.carregar(sala.getId(), DIA_8).bloqueios();
 
 		assertEquals(2, doDia.size());
 		assertEquals(horario("2026-12-07T15:00"), doDia.get(0).getInicioUtc());
@@ -87,7 +92,7 @@ class ConsultaIntegracaoTest extends ReservaIntegracaoBase {
 	void listaSalasEmOrdemAlfabetica() {
 		gravarSala("Auditório");
 
-		List<String> nomes = consulta.listarSalas().stream().map(Sala::getNome).toList();
+		List<String> nomes = agenda.carregar(null, DIA_8).salas().stream().map(Sala::getNome).toList();
 
 		assertEquals(List.of("Auditório", "Sala Integração"), nomes);
 	}
@@ -96,20 +101,45 @@ class ConsultaIntegracaoTest extends ReservaIntegracaoBase {
 	void listaUsuariosEmOrdemAlfabetica() {
 		gravarUsuario("Bruno Admin", Perfil.ADMINISTRADOR);
 
-		List<String> nomes = consulta.listarUsuarios().stream().map(Usuario::getNome).toList();
+		List<String> nomes = usuarios.listarTodos().stream().map(Usuario::getNome).toList();
 
 		assertEquals(List.of("Bruno Admin", "Lucas Lisboa"), nomes);
 	}
 
 	@Test
 	void buscaSalaEUsuarioPeloId() {
-		assertEquals("Sala Integração", consulta.buscarSala(sala.getId()).getNome());
-		assertEquals("Lucas Lisboa", consulta.buscarUsuario(usuario.getId()).getNome());
+		assertEquals("Sala Integração", salas.buscar(sala.getId()).orElseThrow().getNome());
+		assertEquals("Lucas Lisboa", usuarios.buscar(usuario.getId()).orElseThrow().getNome());
 	}
 
 	@Test
-	void devolveNuloQuandoOIdNaoExiste() {
-		assertNull(consulta.buscarSala(999_999L));
-		assertNull(consulta.buscarUsuario(999_999L));
+	void devolveVazioQuandoOIdNaoExiste() {
+		assertTrue(salas.buscar(999_999L).isEmpty());
+		assertTrue(usuarios.buscar(999_999L).isEmpty());
+	}
+
+	@Test
+	void semSalaPedidaMostraAPrimeiraEmOrdemAlfabetica() {
+		Sala auditorio = gravarSala("Auditório");
+
+		assertEquals(auditorio.getId(), agenda.carregar(null, DIA_8).sala().getId());
+		assertEquals(auditorio.getId(), agenda.carregar(999_999L, DIA_8).sala().getId());
+		assertEquals(sala.getId(), agenda.carregar(sala.getId(), DIA_8).sala().getId());
+	}
+
+	@Test
+	void semDiaPedidoMostraHojeNoFusoDaSala() {
+		// Relógio: 07/12 12:00 UTC = 07/12 09:00 em São Paulo.
+		assertEquals(LocalDate.of(2026, 12, 7), agenda.carregar(sala.getId(), null).dia());
+	}
+
+	@Test
+	void semNenhumaSalaCadastradaNaoHaSalaEscolhida() {
+		limparBanco();
+
+		AgendaDoDia vazia = agenda.carregar(null, DIA_8);
+
+		assertTrue(vazia.salas().isEmpty());
+		assertNull(vazia.sala());
 	}
 }

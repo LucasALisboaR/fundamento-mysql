@@ -1,6 +1,7 @@
 package br.com.reserva.usuario;
 
 import java.io.IOException;
+import java.util.Optional;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -8,43 +9,37 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.agenda.ConsultaService;
 import br.com.reserva.comum.web.Mensagens;
+import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 
+/* Identificação sem senha: o usuário escolhe quem é numa lista. */
 @WebServlet("/entrar")
 public class EntrarServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
-	private final ConsultaService consulta = new ConsultaService();
+	private final UsuarioService usuarioService = new UsuarioService();
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		req.setAttribute("usuarios", consulta.listarUsuarios());
+		req.setAttribute("usuarios", usuarioService.listarTodos());
 		Mensagens.entregarNaPagina(req);
 		req.getRequestDispatcher("/WEB-INF/jsp/entrar.jsp").forward(req, resp);
 	}
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-		Usuario usuario = buscarUsuario(req.getParameter("usuarioId"));
-		if (usuario == null) {
+		Long id = Parametros.idOuNulo(req.getParameter("usuarioId"));
+		Optional<Usuario> usuario = id == null ? Optional.empty() : usuarioService.buscar(id);
+		if (usuario.isEmpty()) {
 			Mensagens.erro(req, "Escolha um usuário da lista.");
 			resp.sendRedirect(req.getContextPath() + "/entrar");
 			return;
 		}
 
-		req.getSession().setAttribute(UsuarioLogado.ATRIBUTO, usuario);
+		req.getSession().setAttribute(UsuarioLogado.ATRIBUTO, usuario.get());
 		req.changeSessionId();
 		resp.sendRedirect(req.getContextPath() + "/agenda");
-	}
-
-	private Usuario buscarUsuario(String id) {
-		try {
-			return consulta.buscarUsuario(Long.valueOf(id));
-		} catch (NumberFormatException e) {
-			return null;
-		}
 	}
 }

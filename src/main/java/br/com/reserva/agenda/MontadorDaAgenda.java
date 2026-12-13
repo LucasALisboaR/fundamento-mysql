@@ -10,21 +10,18 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import br.com.reserva.bloqueio.Bloqueio;
+import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.usuario.Usuario;
 
 public class MontadorDaAgenda {
 
-	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
-	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter DATA_POR_EXTENSO = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy",
-			PT_BR);
+			Formatos.PT_BR);
 	private static final Duration INTERVALO = Duration.ofMinutes(15);
-	private static final LocalTime ULTIMO_QUARTO_DE_HORA = LocalTime.of(23, 45);
 
 	private final Clock clock;
 
@@ -37,7 +34,7 @@ public class MontadorDaAgenda {
 	}
 
 	public String porExtenso(LocalDate dia) {
-		String semana = dia.getDayOfWeek().getDisplayName(TextStyle.FULL, PT_BR);
+		String semana = dia.getDayOfWeek().getDisplayName(TextStyle.FULL, Formatos.PT_BR);
 		return semana.substring(0, 1).toUpperCase() + semana.substring(1) + ", " + dia.format(DATA_POR_EXTENSO);
 	}
 
@@ -52,7 +49,7 @@ public class MontadorDaAgenda {
 			hora = hora.plusHours(1);
 		}
 		while (!hora.isAfter(sala.getFechamento())) {
-			marcas.add(new MarcaDeHora(hora.format(HORA), percentual(sala, hora)));
+			marcas.add(new MarcaDeHora(hora.format(Formatos.HORA), percentual(sala, hora)));
 			if (hora.getHour() == 23) {
 				break;
 			}
@@ -63,12 +60,12 @@ public class MontadorDaAgenda {
 
 	public List<String> horariosDeInicio(Sala sala, LocalDate dia) {
 		LocalTime primeiro = primeiroInicioPossivel(sala, dia);
-		return primeiro == null ? List.of() : horarios(primeiro, sala.getFechamento().minus(INTERVALO));
+		return primeiro == null ? List.of() : Formatos.horariosDe15Em15(primeiro, sala.getFechamento().minus(INTERVALO));
 	}
 
 	public List<String> horariosDeFim(Sala sala, LocalDate dia) {
 		LocalTime primeiro = primeiroInicioPossivel(sala, dia);
-		return primeiro == null ? List.of() : horarios(primeiro.plus(INTERVALO), sala.getFechamento());
+		return primeiro == null ? List.of() : Formatos.horariosDe15Em15(primeiro.plus(INTERVALO), sala.getFechamento());
 	}
 
 	private LocalTime primeiroInicioPossivel(Sala sala, LocalDate dia) {
@@ -105,7 +102,7 @@ public class MontadorDaAgenda {
 			double topo = percentual(sala, inicio);
 
 			lista.add(new ReservaNaAgenda(r.getId(), r.getTitulo(), r.getUsuario().getNome(), r.getParticipantes(),
-					inicio.format(HORA) + " – " + fim.format(HORA), r.getStatus().name().toLowerCase(),
+					Formatos.HORA.format(inicio) + " – " + Formatos.HORA.format(fim), r.getStatus().name().toLowerCase(),
 					r.getStatus().getDescricao(), r.getStatus().ocupaHorario(), topo, percentual(sala, fim) - topo,
 					minha, r.podeSerCanceladaPor(usuario, agora), minha && r.aguardandoCheckin(agora)));
 		}
@@ -120,7 +117,7 @@ public class MontadorDaAgenda {
 			LocalTime inicio = inicioLocal.toLocalDate().isBefore(dia) ? LocalTime.MIN : inicioLocal.toLocalTime();
 			LocalTime fim = fimLocal.toLocalDate().isAfter(dia) ? LocalTime.MAX : fimLocal.toLocalTime();
 			double topo = percentual(sala, inicio);
-			lista.add(new BloqueioNaAgenda(b.getMotivo(), inicio.format(HORA) + " – " + fim.format(HORA), topo,
+			lista.add(new BloqueioNaAgenda(b.getMotivo(), Formatos.HORA.format(inicio) + " – " + Formatos.HORA.format(fim), topo,
 					percentual(sala, fim) - topo));
 		}
 		return lista;
@@ -145,14 +142,4 @@ public class MontadorDaAgenda {
 		return Duration.between(sala.getAbertura(), limitada).toMinutes() * 100.0 / minutosAbertos(sala);
 	}
 
-	private List<String> horarios(LocalTime primeiro, LocalTime ultimo) {
-		List<String> horarios = new ArrayList<>();
-		for (LocalTime h = primeiro; !h.isAfter(ultimo); h = h.plus(INTERVALO)) {
-			horarios.add(h.format(HORA));
-			if (h.equals(ULTIMO_QUARTO_DE_HORA)) {
-				break;
-			}
-		}
-		return horarios;
-	}
 }

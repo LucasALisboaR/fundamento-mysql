@@ -1,5 +1,7 @@
 package br.com.reserva.recurso;
 
+import java.util.List;
+
 import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
@@ -11,6 +13,10 @@ public class RecursoService {
 	private static final String RECURSO_NAO_ENCONTRADO = "Recurso não encontrado.";
 
 	private final RecursoDAO recursoDao = new RecursoDAO();
+
+	public List<Recurso> listarTodos() {
+		return Transacao.ler(recursoDao::listarTodos);
+	}
 
 	public Recurso criar(String nome, Usuario usuario) {
 		return Transacao.executar(session -> {

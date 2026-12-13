@@ -4,6 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.hibernate.Session;
@@ -19,6 +20,14 @@ import br.com.reserva.usuario.Usuario;
 public class SalaService {
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final RecursoDAO recursoDAO = new RecursoDAO();
+
+	public List<Sala> listarTodas() {
+		return Transacao.ler(salaDAO::listarTodas);
+	}
+
+	public Optional<Sala> buscar(Long id) {
+		return Transacao.ler(session -> salaDAO.buscarPorId(session, id));
+	}
 
 	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
 			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {

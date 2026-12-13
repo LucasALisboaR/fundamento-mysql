@@ -100,19 +100,11 @@ class MontadorDeMinhasReservasTest {
 	void emEdicaoTrazOsValoresAtuaisNoFusoDaSala() {
 		Reserva r = reserva(7L, "2026-12-08T10:00", "2026-12-08T11:30", StatusReserva.CONFIRMADA);
 
-		ReservaEmEdicao e = montador.emEdicao(List.of(r), 7L).orElseThrow();
+		ReservaEmEdicao e = montador.emEdicao(r);
 
 		assertEquals("2026-12-08", e.diaIso());
 		assertEquals("10:00", e.inicio());
 		assertEquals("11:30", e.fim());
-	}
-
-	@Test
-	void emEdicaoRecusaReservaQueJaComecouOuNaoEstaNaLista() {
-		Reserva comecou = reserva(7L, "2026-12-07T08:50", "2026-12-07T09:50", StatusReserva.CONFIRMADA);
-
-		assertTrue(montador.emEdicao(List.of(comecou), 7L).isEmpty());
-		assertTrue(montador.emEdicao(List.of(comecou), 99L).isEmpty());
 	}
 
 	@Test

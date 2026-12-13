@@ -79,6 +79,24 @@ public final class Parametros {
 		}
 	}
 
+	/** Data opcional que, se vier quebrada, vira o padrão (links da agenda, sem mensagem de erro). */
+	public static LocalDate dataOuPadrao(String texto, LocalDate padrao) {
+		try {
+			return vazio(texto) ? padrao : LocalDate.parse(texto.trim());
+		} catch (DateTimeParseException e) {
+			return padrao;
+		}
+	}
+
+	/** Id opcional que, se vier quebrado, vira null. */
+	public static Long idOuNulo(String texto) {
+		try {
+			return vazio(texto) ? null : Long.valueOf(texto.trim());
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
 	public static <T> T obrigatorio(T valor, String mensagem) {
 		if (valor == null) {
 			throw new RegraNegocioException(mensagem);

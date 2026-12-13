@@ -31,7 +31,7 @@ public class RelatorioServlet extends HttpServlet {
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		LocalDate hoje = LocalDate.now(clock.withZone(FUSO_PADRAO));
+		LocalDate hoje = LocalDate.now(clock.withZone(FUSO_PADRAO)); // tela sem sala: fuso padrão
 		String de = Parametros.vazio(req.getParameter("de")) ? hoje.withDayOfMonth(1).toString() : req.getParameter("de");
 		String ate = Parametros.vazio(req.getParameter("ate")) ? hoje.toString() : req.getParameter("ate");
 		req.setAttribute("de", de);

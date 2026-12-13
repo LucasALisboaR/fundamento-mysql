@@ -7,7 +7,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.agenda.ConsultaService;
 import br.com.reserva.comum.ReservaIntegracaoBase;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.StatusReserva;
@@ -15,10 +14,10 @@ import br.com.reserva.usuario.Perfil;
 
 class MinhasReservasIntegracaoTest extends ReservaIntegracaoBase {
 
-	private final ConsultaService consulta = new ConsultaService();
+	private final MinhasReservasService minhasReservas = new MinhasReservasService(clock);
 
 	private List<Reserva> proximas() {
-		return consulta.listarProximasDoUsuario(usuario, clock.instant());
+		return minhasReservas.listarProximas(usuario);
 	}
 
 	private List<Long> idsDasProximas() {
