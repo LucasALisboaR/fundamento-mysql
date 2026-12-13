@@ -1,6 +1,7 @@
 package br.com.reserva.recurso;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.hibernate.Session;
@@ -12,8 +13,8 @@ public class RecursoDAO {
 
 	}
 
-	public Recurso buscarPorId(Session session, Long id) {
-		return session.find(Recurso.class, id);
+	public Optional<Recurso> buscarPorId(Session session, Long id) {
+		return Optional.ofNullable(session.find(Recurso.class, id));
 	}
 
 	public List<Recurso> buscarPorIds(Session session, Set<Long> ids) {

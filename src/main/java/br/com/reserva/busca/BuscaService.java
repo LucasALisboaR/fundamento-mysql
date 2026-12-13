@@ -12,8 +12,8 @@ import java.util.Set;
 import org.hibernate.Session;
 
 import br.com.reserva.bloqueio.BloqueioDAO;
-import br.com.reserva.comum.HibernateUtils;
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
 import br.com.reserva.reserva.Reserva;
@@ -36,7 +36,7 @@ public class BuscaService {
 
 	public List<SalaEncontrada> buscaSalas(Set<Long> recursoIds, Integer capacidadeMinima, LocalDate dia,
 			LocalTime horaInicio, LocalTime horaFim) {
-		try (Session session = openSession()) {
+		return Transacao.ler(session -> {
 			Set<Long> idsPedidos = recursoIds != null ? recursoIds : Set.of();
 			int capacidade = capacidadeMinima != null ? capacidadeMinima : 0;
 
@@ -78,7 +78,7 @@ public class BuscaService {
 			encontradas.sort(Comparator.comparingInt((SalaEncontrada e) -> e.recursosFaltando().size())
 					.thenComparing(e -> e.sala().getNome()));
 			return encontradas;
-		}
+		});
 	}
 
 	private boolean estaLivre(Session session, Reserva reserva) {
@@ -94,9 +94,5 @@ public class BuscaService {
 		}
 
 		return !reservaDAO.existeConflito(session, reserva);
-	}
-
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
 	}
 }

@@ -7,10 +7,9 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import org.hibernate.Session;
-
-import br.com.reserva.comum.HibernateUtils;
+import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
@@ -25,7 +24,7 @@ public class RelatorioService {
 
 	public List<ResumoDaSala> resumirSalas(LocalDate de, LocalDate ate, Usuario usuario) {
 		if (usuario == null || usuario.getPerfil() != Perfil.ADMINISTRADOR) {
-			throw new RegraNegocioException("Apenas administradores podem ver relatórios.");
+			throw new AcessoNegadoException("Apenas administradores podem ver relatórios.");
 		}
 		if (de == null || ate == null) {
 			throw new RegraNegocioException("Informe o período.");
@@ -34,7 +33,7 @@ public class RelatorioService {
 			throw new RegraNegocioException("A data final deve ser igual ou posterior à inicial.");
 		}
 
-		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
+		return Transacao.ler(session -> {
 			List<ResumoDaSala> resumos = new ArrayList<>();
 			for (Sala sala : salaDAO.listarTodas(session)) {
 				Instant inicio = de.atStartOfDay(sala.getFuso()).toInstant();
@@ -47,6 +46,6 @@ public class RelatorioService {
 				resumos.add(new ResumoDaSala(sala, quantidadePorStatus));
 			}
 			return resumos;
-		}
+		});
 	}
 }

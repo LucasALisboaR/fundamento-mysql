@@ -8,12 +8,11 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
-import org.hibernate.Session;
-import org.hibernate.Transaction;
-
 import br.com.reserva.bloqueio.BloqueioDAO;
-import br.com.reserva.comum.HibernateUtils;
+import br.com.reserva.comum.AcessoNegadoException;
+import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 import br.com.reserva.usuario.Perfil;
@@ -25,6 +24,7 @@ public class ReservaService {
 	private static final Duration DURACAO_MAXIMA = Duration.ofHours(4);
 	public static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
 	private static final String RESERVA_NAO_EXISTE = "A reserva não existe.";
+	private static final String SALA_NAO_EXISTE = "A sala não existe.";
 
 	private final Clock clock;
 
@@ -97,199 +97,139 @@ public class ReservaService {
 
 	public void reservar(Reserva reserva) {
 		validar(reserva);
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
+		Transacao.executarSemRetorno(session -> {
+			Long salaId = reserva.getSala().getId();
+			sDAO.buscaUmETravaSala(session, salaId).orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
 
-				Long salaId = reserva.getSala().getId();
-				Sala sala = sDAO.buscaUmETravaSala(session, salaId);
-				if (sala == null) {
-					throw new RegraNegocioException("A sala não existe.");
-				}
-
-				boolean salaBloqueada = bloqueioDAO.existeBloqueio(session, salaId, reserva.getInicioUtc(),
-						reserva.getFimUtc());
-				if (salaBloqueada) {
-					throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
-				}
-
-				if (rDAO.existeConflito(session, reserva)) {
-					throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
-				}
-
-				session.persist(reserva);
-
-				tx.commit();
-			} catch (RuntimeException e) {
-				tx.rollback();
-				throw e;
+			if (bloqueioDAO.existeBloqueio(session, salaId, reserva.getInicioUtc(), reserva.getFimUtc())) {
+				throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
 			}
-		}
+
+			if (rDAO.existeConflito(session, reserva)) {
+				throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
+			}
+
+			session.persist(reserva);
+		});
 	}
 
 	public Reserva cancelar(Long reservaId, Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
+		return Transacao.executar(session -> {
+			Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId)
+					.orElseThrow(() -> new NaoEncontradoException(RESERVA_NAO_EXISTE));
 
-				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
-				if (reserva == null) {
-					throw new RegraNegocioException(RESERVA_NAO_EXISTE);
-				}
-
-				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-				if (!donoDaReserva && !usuarioAdm) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-
-				Instant agora = clock.instant();
-				Instant inicio = reserva.getInicioUtc();
-				if (!inicio.isAfter(agora)) {
-					throw new RegraNegocioException("Essa reserva não pode ser cancelada após o início.");
-				}
-
-				if (!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
-					throw new RegraNegocioException("A reserva não pode ser cancelada.");
-				}
-
-				reserva.setStatus(StatusReserva.CANCELADA);
-
-				tx.commit();
-				return reserva;
-			} catch (RuntimeException e) {
-				tx.rollback();
-				throw e;
+			boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
+			boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+			if (!donoDaReserva && !usuarioAdm) {
+				throw new AcessoNegadoException();
 			}
-		}
+
+			Instant agora = clock.instant();
+			Instant inicio = reserva.getInicioUtc();
+			if (!inicio.isAfter(agora)) {
+				throw new RegraNegocioException("Essa reserva não pode ser cancelada após o início.");
+			}
+
+			if (!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
+				throw new RegraNegocioException("A reserva não pode ser cancelada.");
+			}
+
+			reserva.setStatus(StatusReserva.CANCELADA);
+			return reserva;
+		});
 	}
 
 	public void fazerCheckin(Long reservaId, Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
+		Transacao.executarSemRetorno(session -> {
+			Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId)
+					.orElseThrow(() -> new NaoEncontradoException(RESERVA_NAO_EXISTE));
 
-				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
-				if (reserva == null) {
-					throw new RegraNegocioException(RESERVA_NAO_EXISTE);
-				}
-
-				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-				if (!donoDaReserva) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-
-				Instant agora = clock.instant();
-				Instant inicio = reserva.getInicioUtc();
-				Instant limite = inicio.plus(LIMITE_CHECKIN);
-				boolean dentroDaJanela = !agora.isBefore(inicio) && agora.isBefore(limite);
-				if (!dentroDaJanela) {
-					throw new RegraNegocioException("O check-in só é permitido do início até 15 minutos depois.");
-				}
-
-				if (!reserva.getStatus().podeIrPara(StatusReserva.EM_USO)) {
-					throw new RegraNegocioException("A reserva não pode ser considerada em uso.");
-				}
-
-				reserva.setStatus(StatusReserva.EM_USO);
-				reserva.setCheckinEm(agora);
-
-				tx.commit();
-			} catch (RuntimeException e) {
-				tx.rollback();
-				throw e;
+			boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+			if (!donoDaReserva) {
+				throw new AcessoNegadoException();
 			}
-		}
+
+			Instant agora = clock.instant();
+			Instant inicio = reserva.getInicioUtc();
+			Instant limite = inicio.plus(LIMITE_CHECKIN);
+			boolean dentroDaJanela = !agora.isBefore(inicio) && agora.isBefore(limite);
+			if (!dentroDaJanela) {
+				throw new RegraNegocioException("O check-in só é permitido do início até 15 minutos depois.");
+			}
+
+			if (!reserva.getStatus().podeIrPara(StatusReserva.EM_USO)) {
+				throw new RegraNegocioException("A reserva não pode ser considerada em uso.");
+			}
+
+			reserva.setStatus(StatusReserva.EM_USO);
+			reserva.setCheckinEm(agora);
+		});
 	}
 
 	public void editar(Long reservaId, Long salaId, String titulo, Instant novoInicio, Instant novoFim,
 			Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
-
-				if (salaId == null) {
-					throw new RegraNegocioException("A sala é obrigatório.");
-				}
-
-				Sala sala = sDAO.buscaUmETravaSala(session, salaId);
-				if (sala == null) {
-					throw new RegraNegocioException("A sala não existe.");
-				}
-
-				Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId);
-				if (reserva == null) {
-					throw new RegraNegocioException(RESERVA_NAO_EXISTE);
-				}
-
-				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-				if (!donoDaReserva) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-				
-				boolean trocaDeSala = !reserva.getSala().getId().equals(salaId);
-				if (reserva.getSerie() != null && trocaDeSala) {
-					throw new RegraNegocioException("Para trocar de sala, a alteração deve valer para todas as reservas da série.");
-				}
-
-				boolean reservaConfirmada = reserva.getStatus().equals(StatusReserva.CONFIRMADA);
-				Instant agora = clock.instant();
-				Instant inicio = reserva.getInicioUtc();
-				boolean aindaNaoComecou = inicio.isAfter(agora);
-				if (!reservaConfirmada || !aindaNaoComecou) {
-					throw new RegraNegocioException("A alteração só é permitida antes do início da reserva.");
-				}
-
-				reserva.setSala(sala);
-
-				if (titulo != null && !titulo.isBlank()) {
-					reserva.setTitulo(titulo);
-				}
-
-				if (novoInicio != null) {
-					reserva.setInicioUtc(novoInicio);
-				}
-
-				if (novoFim != null) {
-					reserva.setFimUtc(novoFim);
-				}
-
-				validar(reserva);
-
-				if (bloqueioDAO.existeBloqueio(session, sala.getId(), reserva.getInicioUtc(), reserva.getFimUtc())) {
-					throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
-				}
-
-				if (rDAO.existeConflito(session, reserva)) {
-					throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
-				}
-				tx.commit();
-			} catch (RuntimeException e) {
-				tx.rollback();
-				throw e;
+		Transacao.executarSemRetorno(session -> {
+			if (salaId == null) {
+				throw new RegraNegocioException("A sala é obrigatório.");
 			}
-		}
+
+			Sala sala = sDAO.buscaUmETravaSala(session, salaId)
+					.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
+
+			Reserva reserva = rDAO.buscaUmETravaReserva(session, reservaId)
+					.orElseThrow(() -> new NaoEncontradoException(RESERVA_NAO_EXISTE));
+
+			boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
+			if (!donoDaReserva) {
+				throw new AcessoNegadoException();
+			}
+
+			boolean trocaDeSala = !reserva.getSala().getId().equals(salaId);
+			if (reserva.getSerie() != null && trocaDeSala) {
+				throw new RegraNegocioException(
+						"Para trocar de sala, a alteração deve valer para todas as reservas da série.");
+			}
+
+			boolean reservaConfirmada = reserva.getStatus().equals(StatusReserva.CONFIRMADA);
+			Instant agora = clock.instant();
+			Instant inicio = reserva.getInicioUtc();
+			boolean aindaNaoComecou = inicio.isAfter(agora);
+			if (!reservaConfirmada || !aindaNaoComecou) {
+				throw new RegraNegocioException("A alteração só é permitida antes do início da reserva.");
+			}
+
+			reserva.setSala(sala);
+
+			if (titulo != null && !titulo.isBlank()) {
+				reserva.setTitulo(titulo);
+			}
+
+			if (novoInicio != null) {
+				reserva.setInicioUtc(novoInicio);
+			}
+
+			if (novoFim != null) {
+				reserva.setFimUtc(novoFim);
+			}
+
+			validar(reserva);
+
+			if (bloqueioDAO.existeBloqueio(session, sala.getId(), reserva.getInicioUtc(), reserva.getFimUtc())) {
+				throw new RegraNegocioException("Existe um bloqueio na sala selecionada.");
+			}
+
+			if (rDAO.existeConflito(session, reserva)) {
+				throw new RegraNegocioException("Não foi possível reservar, houve um conflito.");
+			}
+		});
 	}
 
 	public int processarCicloDeVida() {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
-				Instant agora = clock.instant();
-				int total = rDAO.marcarNaoCompareceu(session, agora.minus(LIMITE_CHECKIN))
-						+ rDAO.marcarConcluidas(session, agora);
-				tx.commit();
-				return total;
-			} catch (RuntimeException e) {
-				tx.rollback();
-				throw e;
-			}
-		}
-	}
-
-	private Session openSession() {
-		Session session = HibernateUtils.getSessionFactory().openSession();
-		return session;
+		return Transacao.executar(session -> {
+			Instant agora = clock.instant();
+			return rDAO.marcarNaoCompareceu(session, agora.minus(LIMITE_CHECKIN))
+					+ rDAO.marcarConcluidas(session, agora);
+		});
 	}
 
 	private boolean emMultiploDe15(Instant instante, ZoneId fusoSala) {

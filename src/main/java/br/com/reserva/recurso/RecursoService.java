@@ -1,116 +1,74 @@
 package br.com.reserva.recurso;
 
-import org.hibernate.Session;
-import org.hibernate.Transaction;
-
-import br.com.reserva.comum.HibernateUtils;
+import br.com.reserva.comum.AcessoNegadoException;
+import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class RecursoService {
 
+	private static final String RECURSO_NAO_ENCONTRADO = "Recurso não encontrado.";
+
 	private final RecursoDAO recursoDao = new RecursoDAO();
 
 	public Recurso criar(String nome, Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
-				validaRecurso(usuario, nome);
+		return Transacao.executar(session -> {
+			validaRecurso(usuario, nome);
 
-				boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), null);
-				if (nomeJaExiste) {
-					throw new RegraNegocioException("Já existe um recurso com nome informado.");
-				}
-
-				Recurso recurso = new Recurso(nome.trim());
-
-				session.persist(recurso);
-
-				tx.commit();
-				return recurso;
-			} catch (RuntimeException e) {
-				if (tx.isActive()) {
-					tx.rollback();
-				}
-				throw e;
+			boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), null);
+			if (nomeJaExiste) {
+				throw new RegraNegocioException("Já existe um recurso com nome informado.");
 			}
-		}
+
+			Recurso recurso = new Recurso(nome.trim());
+			session.persist(recurso);
+			return recurso;
+		});
 	}
 
 	public Recurso alterar(Long recursoId, String nome, Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
+		return Transacao.executar(session -> {
+			validaRecurso(usuario, nome);
+			Recurso recurso = recursoDao.buscarPorId(session, recursoId)
+					.orElseThrow(() -> new NaoEncontradoException(RECURSO_NAO_ENCONTRADO));
 
-				validaRecurso(usuario, nome);
-				Recurso recurso = recursoDao.buscarPorId(session, recursoId);
-				if (recurso == null) {
-					throw new RegraNegocioException("Recurso não encontrado.");
-				}
-
-				boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), recursoId);
-				if (nomeJaExiste) {
-					throw new RegraNegocioException("Já existe um recurso com nome informado.");
-				}
-
-				recurso.setNome(nome.trim());
-
-				tx.commit();
-				return recurso;
-			} catch (RuntimeException e) {
-				if (tx.isActive()) {
-					tx.rollback();
-				}
-				throw e;
+			boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), recursoId);
+			if (nomeJaExiste) {
+				throw new RegraNegocioException("Já existe um recurso com nome informado.");
 			}
-		}
+
+			recurso.setNome(nome.trim());
+			return recurso;
+		});
 	}
 
 	public void excluir(Long recursoId, Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
-				boolean isAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				if (!isAdm) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-
-				Recurso recurso = recursoDao.buscarPorId(session, recursoId);
-				if (recurso == null) {
-					throw new RegraNegocioException("Recurso não encontrado.");
-				}
-
-				boolean recursoEmUso = recursoDao.buscaSeRecursoEstaEmUso(session, recursoId);
-				if (recursoEmUso) {
-					throw new RegraNegocioException("O recurso está em uso e não pode ser excluído.");
-				}
-
-				session.delete(recurso);
-
-				tx.commit();
-			} catch (RuntimeException e) {
-				if (tx.isActive()) {
-					tx.rollback();
-				}
-				throw e;
+		Transacao.executarSemRetorno(session -> {
+			if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+				throw new AcessoNegadoException();
 			}
-		}
+
+			Recurso recurso = recursoDao.buscarPorId(session, recursoId)
+					.orElseThrow(() -> new NaoEncontradoException(RECURSO_NAO_ENCONTRADO));
+
+			// Recurso em uso numa sala violaria a FK de sala_recurso.
+			if (recursoDao.buscaSeRecursoEstaEmUso(session, recursoId)) {
+				throw new RegraNegocioException("O recurso está em uso e não pode ser excluído.");
+			}
+
+			session.delete(recurso);
+		});
 	}
 
 	private void validaRecurso(Usuario usuario, String nome) {
-		boolean isAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-		if (!isAdm) {
-			throw new RegraNegocioException("Esta operação não é permitida.");
+		if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+			throw new AcessoNegadoException();
 		}
 
 		if (nome == null || nome.isBlank()) {
 			throw new RegraNegocioException("O nome do recurso não pode ser vazio.");
 		}
-
-	}
-
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
 	}
 }

@@ -7,10 +7,11 @@ import java.util.List;
 import java.util.Set;
 
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 
-import br.com.reserva.comum.HibernateUtils;
+import br.com.reserva.comum.AcessoNegadoException;
+import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
 import br.com.reserva.usuario.Perfil;
@@ -22,66 +23,40 @@ public class SalaService {
 
 	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
 			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
-
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
-				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				if (!usuarioAdm) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-
-				validar(nome, capacidade, fuso, abertura, fechamento, diasFuncionamento);
-
-				Sala sala = new Sala(nome.trim(), capacidade, fuso, abertura, fechamento);
-
-				for (DayOfWeek dia : diasFuncionamento) {
-					sala.addDiaFuncionamento(dia);
-				}
-
-				aplicarRecursos(session, sala, recursoIds);
-
-				session.persist(sala);
-
-				tx.commit();
-				return sala;
-			} catch (RuntimeException e) {
-				if (tx.isActive()) {
-					tx.rollback();
-				}
-				throw e;
+		return Transacao.executar(session -> {
+			if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+				throw new AcessoNegadoException();
 			}
-		}
+
+			validar(nome, capacidade, fuso, abertura, fechamento, diasFuncionamento);
+
+			Sala sala = new Sala(nome.trim(), capacidade, fuso, abertura, fechamento);
+			for (DayOfWeek dia : diasFuncionamento) {
+				sala.addDiaFuncionamento(dia);
+			}
+
+			aplicarRecursos(session, sala, recursoIds);
+
+			session.persist(sala);
+			return sala;
+		});
 	}
 
 	public void definirRecursos(Long salaId, Set<Long> recursoIds, Usuario usuario) {
-		try (Session session = openSession()) {
-			Transaction tx = session.beginTransaction();
-			try {
-				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				if (!usuarioAdm) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-
-				if (salaId == null) {
-					throw new RegraNegocioException("Informe a sala que deseja adicionar recurso.");
-				}
-
-				Sala sala = salaDAO.buscarPorId(session, salaId);
-				if (sala == null) {
-					throw new RegraNegocioException("A sala informada não existe");
-				}
-
-				aplicarRecursos(session, sala, recursoIds);
-
-				tx.commit();
-			} catch (RuntimeException e) {
-				if (tx.isActive()) {
-					tx.rollback();
-				}
-				throw e;
+		Transacao.executarSemRetorno(session -> {
+			if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+				throw new AcessoNegadoException();
 			}
-		}
+
+			if (salaId == null) {
+				throw new RegraNegocioException("Informe a sala que deseja adicionar recurso.");
+			}
+
+			Sala sala = salaDAO.buscarPorId(session, salaId)
+					.orElseThrow(() -> new NaoEncontradoException("A sala informada não existe"));
+
+			aplicarRecursos(session, sala, recursoIds);
+		});
 	}
 
 	public void validar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
@@ -130,16 +105,12 @@ public class SalaService {
 		Set<Long> ids = recursoIds != null ? recursoIds : Set.of();
 		List<Recurso> recursos = recursoDAO.buscarPorIds(session, ids);
 		if (recursos.size() != ids.size()) {
-			throw new RegraNegocioException("Recurso não encontrado.");
+			throw new NaoEncontradoException("Recurso não encontrado.");
 		}
 		sala.zeraRecursos();
 		for (Recurso recurso : recursos) {
 			sala.addRecurso(recurso);
 		}
-	}
-
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
 	}
 
 }

@@ -4,11 +4,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.hibernate.Session;
-
 import br.com.reserva.bloqueio.Bloqueio;
 import br.com.reserva.bloqueio.BloqueioDAO;
-import br.com.reserva.comum.HibernateUtils;
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
 import br.com.reserva.reserva.Reserva;
@@ -27,60 +25,41 @@ public class ConsultaService {
 	private final RecursoDAO recursoDAO = new RecursoDAO();
 	
 	public List<Usuario> listarUsuarios() {
-		try (Session session = openSession()) {
-			return usuarioDAO.listarTodos(session);
-		}
+		return Transacao.ler(session -> usuarioDAO.listarTodos(session));
 	}
 
 	public Usuario buscarUsuario(Long id) {
-		try (Session session = openSession()) {
-			return usuarioDAO.buscarPorId(session, id);
-		}
+		return Transacao.ler(session -> usuarioDAO.buscarPorId(session, id).orElse(null));
 	}
 
 	public List<Sala> listarSalas() {
-		try (Session session = openSession()) {
-			return salaDAO.listarTodas(session);
-		}
+		return Transacao.ler(session -> salaDAO.listarTodas(session));
 	}
 	
 	public List<Recurso> listarRecursos() {
-		try (Session session = openSession()) {
-			return recursoDAO.listarTodos(session);
-		}
+		return Transacao.ler(session -> recursoDAO.listarTodos(session));
 	}
 
 	public Sala buscarSala(Long id) {
-		try (Session session = openSession()) {
-			return salaDAO.buscarPorId(session, id);
-		}
+		return Transacao.ler(session -> salaDAO.buscarPorId(session, id).orElse(null));
 	}
 
 	public List<Reserva> listarReservasDoDia(Sala sala, LocalDate dia) {
-		try (Session session = openSession()) {
-			return reservaDAO.buscarDaSalaNoPeriodo(session, sala.getId(), inicioDoDia(sala, dia),
-					inicioDoDia(sala, dia.plusDays(1)));
-		}
+		return Transacao.ler(session -> reservaDAO.buscarDaSalaNoPeriodo(session, sala.getId(), inicioDoDia(sala, dia),
+					inicioDoDia(sala, dia.plusDays(1))));
 	}
 
 	public List<Bloqueio> listarBloqueiosDoDia(Sala sala, LocalDate dia) {
-		try (Session session = openSession()) {
-			return bloqueioDAO.buscarNoPeriodo(session, sala.getId(), inicioDoDia(sala, dia),
-					inicioDoDia(sala, dia.plusDays(1)));
-		}
+		return Transacao.ler(session -> bloqueioDAO.buscarNoPeriodo(session, sala.getId(), inicioDoDia(sala, dia),
+					inicioDoDia(sala, dia.plusDays(1))));
 	}
 
 	private Instant inicioDoDia(Sala sala, LocalDate dia) {
 		return dia.atStartOfDay(sala.getFuso()).toInstant();
 	}
 
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
-	}
 	
 	public List<Reserva> listarProximasDoUsuario(Usuario usuario, Instant agora){
-		try (Session session = openSession()) {
-			return reservaDAO.buscarProximasDoUsuario(session, usuario.getId(), agora);
-		}
+		return Transacao.ler(session -> reservaDAO.buscarProximasDoUsuario(session, usuario.getId(), agora));
 	}
 }

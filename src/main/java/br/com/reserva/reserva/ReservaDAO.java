@@ -2,6 +2,7 @@ package br.com.reserva.reserva;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import javax.persistence.LockModeType;
 
@@ -10,19 +11,12 @@ import org.hibernate.query.Query;
 
 public class ReservaDAO {
 
-	public Reserva buscarPorId(Session session, Long id) {
-		return session.find(Reserva.class, id);
+	public Optional<Reserva> buscarPorId(Session session, Long id) {
+		return Optional.ofNullable(session.find(Reserva.class, id));
 	}
 
-	public List<Reserva> buscarTodas(Session session) {
-		Query<Reserva> query = session.createQuery("from Reserva", Reserva.class);
-		List<Reserva> resultList = query.list();
-
-		return resultList;
-	}
-
-	public Reserva buscaUmETravaReserva(Session session, Long id) {
-		return session.find(Reserva.class, id, LockModeType.PESSIMISTIC_WRITE);
+	public Optional<Reserva> buscaUmETravaReserva(Session session, Long id) {
+		return Optional.ofNullable(session.find(Reserva.class, id, LockModeType.PESSIMISTIC_WRITE));
 	}
 
 	public boolean existeConflito(Session session, Reserva reserva) {
