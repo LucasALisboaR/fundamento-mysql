@@ -96,6 +96,21 @@ class CicloDeVidaListenerTest extends IntegracaoMySqlTest {
 	}
 
 	@Test
+	void cadaExecucaoFicaRegistradaParaOHealth() throws Exception {
+		listener.contextInitialized(null);
+		listenerIniciado = true;
+
+		Instant limite = Instant.now().plus(Duration.ofSeconds(10));
+		while (listener.estado().ultimoSucesso() == null && Instant.now().isBefore(limite)) {
+			Thread.sleep(100);
+		}
+
+		assertTrue(listener.estado().ultimoSucesso() != null, "O job não registrou a execução");
+		assertTrue(listener.estado().ultima().sucesso());
+		assertEquals(0, listener.estado().ultima().atualizadas());
+	}
+
+	@Test
 	void aoDerrubarAAplicacaoOJobParaSemTravar() {
 		listener.contextInitialized(null);
 		listenerIniciado = false;

@@ -50,7 +50,7 @@ public class BloqueioServlet extends HttpServlet {
 				mostrarPrevia(req, resp, pedido);
 			}
 		} catch (RegraNegocioException e) {
-			req.setAttribute("mensagemErro", e.getMessage());
+			Mensagens.erroNaPagina(req, e);
 			mostrarFormulario(req, resp);
 		}
 	}

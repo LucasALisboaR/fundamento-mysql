@@ -6,6 +6,7 @@ import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.usuario.Usuario;
 
 public class RecursoService {
@@ -19,7 +20,7 @@ public class RecursoService {
 	}
 
 	public Recurso criar(String nome, Usuario usuario) {
-		return Transacao.executar(session -> {
+		Recurso criado = Transacao.executar(session -> {
 			validaRecurso(usuario, nome);
 
 			boolean nomeJaExiste = recursoDao.existeComNome(session, nome.trim(), null);
@@ -31,10 +32,12 @@ public class RecursoService {
 			session.persist(recurso);
 			return recurso;
 		});
+		Eventos.registrar("Recurso " + criado.getId() + " (\"" + criado.getNome() + "\") criado.");
+		return criado;
 	}
 
 	public Recurso alterar(Long recursoId, String nome, Usuario usuario) {
-		return Transacao.executar(session -> {
+		Recurso alterado = Transacao.executar(session -> {
 			validaRecurso(usuario, nome);
 			Recurso recurso = recursoDao.buscarPorId(session, recursoId)
 					.orElseThrow(() -> new NaoEncontradoException(RECURSO_NAO_ENCONTRADO));
@@ -47,6 +50,8 @@ public class RecursoService {
 			recurso.setNome(nome.trim());
 			return recurso;
 		});
+		Eventos.registrar("Recurso " + recursoId + " renomeado para \"" + alterado.getNome() + "\".");
+		return alterado;
 	}
 
 	public void excluir(Long recursoId, Usuario usuario) {
@@ -65,6 +70,7 @@ public class RecursoService {
 
 			session.delete(recurso);
 		});
+		Eventos.registrar("Recurso " + recursoId + " excluído.");
 	}
 
 	private void validaRecurso(Usuario usuario, String nome) {

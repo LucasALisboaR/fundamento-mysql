@@ -1,9 +1,13 @@
 package br.com.reserva.comum;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 
 public class HibernateUtils {
+	private static final Logger LOG = Logger.getLogger(HibernateUtils.class.getName());
 	private static final SessionFactory sessionFactory;
 
     static {
@@ -28,9 +32,10 @@ public class HibernateUtils {
         	}
 
         	sessionFactory = configuration.buildSessionFactory();
+        	LOG.info("SessionFactory criada: " + configuration.getProperty("hibernate.connection.url"));
 
         } catch (Throwable ex) {
-            System.err.println("Erro ao criar SessionFactory");
+            LOG.log(Level.SEVERE, "Erro ao criar a SessionFactory: " + ex.getMessage(), ex);
             throw new ExceptionInInitializerError(ex);
         }
     }

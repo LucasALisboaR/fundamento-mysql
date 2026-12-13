@@ -48,7 +48,7 @@ public class SerieServlet extends HttpServlet {
 				mostrarPrevia(req, resp, pedido);
 			}
 		} catch (RegraNegocioException e) {
-			Mensagens.erro(req, e.getMessage());
+			Mensagens.erro(req, e);
 			resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 		}
 	}
@@ -63,7 +63,7 @@ public class SerieServlet extends HttpServlet {
 					: "Série criada com " + quantidade + " reservas.");
 			resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 		} catch (RegraNegocioException e) {
-			req.setAttribute("mensagemErro", e.getMessage() + " Confira a situação atualizada abaixo.");
+			Mensagens.erroNaPagina(req, e, " Confira a situação atualizada abaixo.");
 			mostrarPrevia(req, resp, pedido);
 		}
 	}

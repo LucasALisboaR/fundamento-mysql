@@ -10,6 +10,7 @@ import br.com.reserva.comum.Intervalo;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.sala.Sala;
@@ -78,7 +79,9 @@ public class BloqueioService {
 			session.persist(new Bloqueio(inicio, fim, motivo, sala));
 			return canceladas;
 		});
-		// Só depois do commit: nunca notifica um cancelamento que não foi gravado.
+		// Só depois do commit: nunca registra nem notifica o que não foi gravado.
+		Eventos.registrar("Sala " + salaId + " bloqueada de " + inicio + " a " + fim + ": " + afetadas.size()
+				+ " reserva(s) cancelada(s), administrador " + usuario.getId() + ". Motivo: " + motivo);
 		notificarDonos(afetadas, motivo);
 		return afetadas;
 	}

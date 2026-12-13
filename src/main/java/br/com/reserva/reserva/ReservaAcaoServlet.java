@@ -44,7 +44,7 @@ public class ReservaAcaoServlet extends HttpServlet {
 			default -> throw new RegraNegocioException("Ação desconhecida.");
 			}
 		} catch (RegraNegocioException e) {
-			Mensagens.erro(req, e.getMessage());
+			Mensagens.erro(req, e);
 		}
 		resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 	}

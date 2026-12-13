@@ -15,6 +15,7 @@ import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Disponibilidade;
 import br.com.reserva.reserva.Disponibilidade.Impedimento;
 import br.com.reserva.reserva.RegrasDeReserva;
@@ -57,7 +58,9 @@ public class SerieService {
 	}
 
 	public PreviaDaSerie criar(PedidoDeSerie pedido, ModoDeCriacao modo, Usuario usuario) {
-		return Transacao.executar(session -> {
+		record Criada(Long serieId, PreviaDaSerie resultado) {
+		}
+		Criada criada = Transacao.executar(session -> {
 			Sala sala = salaDAO.buscaUmETravaSala(session, pedido.salaId())
 					.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
 
@@ -87,8 +90,13 @@ public class SerieService {
 				session.persist(reserva);
 			}
 
-			return resultadoDaSerie;
+			return new Criada(serieReserva.getId(), resultadoDaSerie);
 		});
+		Eventos.registrar("Série " + criada.serieId() + " (" + pedido.tipo() + ") criada na sala " + pedido.salaId()
+				+ ": " + criada.resultado().livres().size() + " reserva(s), "
+				+ criada.resultado().conflitantes().size() + " conflitante(s) não criada(s), usuário "
+				+ usuario.getId() + ".");
+		return criada.resultado();
 	}
 
 	public List<Reserva> cancelar(Long reservaId, EscopoDaSerie escopo, Usuario usuario) {
@@ -97,7 +105,7 @@ public class SerieService {
 			return List.of(reservaService.cancelar(reservaId, usuario));
 		}
 
-		return Transacao.executar(session -> {
+		List<Reserva> canceladas = Transacao.executar(session -> {
 			Reserva reserva = reservaDAO.buscarPorId(session, reservaId)
 					.orElseThrow(() -> new NaoEncontradoException(RESERVA_NAO_EXISTE));
 
@@ -113,23 +121,26 @@ public class SerieService {
 
 			Instant agora = clock.instant();
 			Instant aPartirDe = escopo == EscopoDaSerie.TODAS ? agora : reserva.getInicioUtc();
-			List<Reserva> canceladas = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session,
+			List<Reserva> alvo = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session,
 					reserva.getSerie().getId(), aPartirDe, agora);
 
-			boolean escolhidaCancelavel = canceladas.stream().anyMatch(c -> c.getId().equals(reservaId));
+			boolean escolhidaCancelavel = alvo.stream().anyMatch(c -> c.getId().equals(reservaId));
 			if (!escolhidaCancelavel) {
 				throw new RegraNegocioException("A reserva não pode ser cancelada.");
 			}
 
-			canceladas.forEach(Reserva::cancelar);
+			alvo.forEach(Reserva::cancelar);
 
-			return canceladas;
+			return alvo;
 		});
+		Eventos.registrar(canceladas.size() + " reserva(s) da série cancelada(s) a partir da reserva " + reservaId
+				+ " (" + escopo + "), usuário " + usuario.getId() + ".");
+		return canceladas;
 	}
 
 	public PreviaDaSerie editar(Long reservaId, EscopoDaSerie escopo, Long salaId, String titulo,
 			LocalTime novaHoraInicio, LocalTime novaHoraFim, Usuario usuario) {
-		return Transacao.executar(session -> {
+		PreviaDaSerie resultado = Transacao.executar(session -> {
 
 			if (salaId == null) {
 				throw new RegraNegocioException("A sala é obrigatória.");
@@ -208,6 +219,12 @@ public class SerieService {
 			}
 			return new PreviaDaSerie(livres, conflitantes);
 		});
+		Eventos.registrar(resultado.conflitantes().isEmpty()
+				? resultado.livres().size() + " reserva(s) da série alterada(s) a partir da reserva " + reservaId
+						+ " (" + escopo + ")."
+				: "Alteração da série da reserva " + reservaId + " desfeita: " + resultado.conflitantes().size()
+						+ " ocorrência(s) em conflito.");
+		return resultado;
 	}
 
 	private PreviaDaSerie classificar(Session session, Sala sala, PedidoDeSerie pedido, Usuario usuario) {

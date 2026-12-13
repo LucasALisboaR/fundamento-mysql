@@ -9,6 +9,8 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import br.com.reserva.comum.log.ContextoDeLog;
+import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
@@ -40,6 +42,8 @@ public class EntrarServlet extends HttpServlet {
 
 		req.getSession().setAttribute(UsuarioLogado.ATRIBUTO, usuario.get());
 		req.changeSessionId();
+		ContextoDeLog.definirUsuario(usuario.get().getId());
+		Eventos.registrar("Usuário " + usuario.get().getId() + " entrou (" + usuario.get().getPerfil() + ").");
 		resp.sendRedirect(req.getContextPath() + "/agenda");
 	}
 }

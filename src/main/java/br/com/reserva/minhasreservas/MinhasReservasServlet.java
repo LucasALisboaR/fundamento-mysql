@@ -51,7 +51,7 @@ public class MinhasReservasServlet extends HttpServlet {
 			default -> throw new RegraNegocioException("Ação desconhecida.");
 			}
 		} catch (RegraNegocioException e) {
-			Mensagens.erro(req, e.getMessage());
+			Mensagens.erro(req, e);
 		}
 		resp.sendRedirect(req.getContextPath() + "/minhas-reservas");
 	}

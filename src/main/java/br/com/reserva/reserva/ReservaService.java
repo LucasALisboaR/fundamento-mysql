@@ -9,6 +9,7 @@ import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Disponibilidade.Impedimento;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
@@ -62,10 +63,13 @@ public class ReservaService {
 
 			session.persist(reserva);
 		});
+		Eventos.registrar("Reserva " + reserva.getId() + " criada na sala " + reserva.getSala().getId() + ": "
+				+ reserva.getInicioUtc() + " a " + reserva.getFimUtc() + ", " + reserva.getParticipantes()
+				+ " participante(s), usuário " + reserva.getUsuario().getId() + ".");
 	}
 
 	public Reserva cancelar(Long reservaId, Usuario usuario) {
-		return Transacao.executar(session -> {
+		Reserva cancelada = Transacao.executar(session -> {
 			Reserva reserva = travarReserva(session, reservaId);
 
 			if (!reserva.podeSerGerenciadaPor(usuario)) {
@@ -79,6 +83,8 @@ public class ReservaService {
 			reserva.cancelar();
 			return reserva;
 		});
+		Eventos.registrar("Reserva " + reservaId + " cancelada pelo usuário " + usuario.getId() + ".");
+		return cancelada;
 	}
 
 	public void fazerCheckin(Long reservaId, Usuario usuario) {
@@ -96,12 +102,13 @@ public class ReservaService {
 
 			reserva.registrarCheckin(agora);
 		});
+		Eventos.registrar("Check-in na reserva " + reservaId + ".");
 	}
 
 	/** Campos null (ou título em branco) não mudam. A sala vem sempre do formulário. */
 	public void editar(Long reservaId, Long salaId, String titulo, Instant novoInicio, Instant novoFim,
 			Usuario usuario) {
-		Transacao.executarSemRetorno(session -> {
+		Reserva alterada = Transacao.executar(session -> {
 			if (salaId == null) {
 				throw new RegraNegocioException("A sala é obrigatório.");
 			}
@@ -139,7 +146,10 @@ public class ReservaService {
 			// Sempre com o intervalo RESULTANTE (os parâmetros podem ser null).
 			regras.validar(reserva);
 			exigirDisponivel(session, reserva);
+			return reserva;
 		});
+		Eventos.registrar("Reserva " + reservaId + " alterada: sala " + salaId + ", " + alterada.getInicioUtc() + " a "
+				+ alterada.getFimUtc() + ".");
 	}
 
 	/** Job da RN09: UPDATEs condicionais e idempotentes. Devolve quantas reservas mudaram. */

@@ -57,7 +57,7 @@ public class EditarReservaServlet extends HttpServlet {
 			Mensagens.sucesso(req, quantidade == 1 ? "Reserva alterada." : quantidade + " reservas alteradas.");
 			resp.sendRedirect(req.getContextPath() + "/minhas-reservas");
 		} catch (RegraNegocioException e) {
-			req.setAttribute("mensagemErro", e.getMessage());
+			Mensagens.erroNaPagina(req, e);
 			mostrarFormulario(req, resp, reserva);
 		}
 	}

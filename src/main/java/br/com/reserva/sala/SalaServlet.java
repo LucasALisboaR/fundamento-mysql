@@ -62,7 +62,7 @@ public class SalaServlet extends HttpServlet {
 			}
 			resp.sendRedirect(req.getContextPath() + "/admin/salas");
 		} catch (RegraNegocioException e) {
-			req.setAttribute("mensagemErro", e.getMessage());
+			Mensagens.erroNaPagina(req, e);
 			req.setAttribute("erroNaCriacao", !"recursos".equals(acao));
 			mostrarTela(req, resp);
 		}

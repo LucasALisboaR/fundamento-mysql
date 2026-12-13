@@ -15,6 +15,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.reserva.StatusReserva;
@@ -43,7 +44,7 @@ public class RelatorioServlet extends HttpServlet {
 			req.setAttribute("linhas", resumos.stream().map(r -> paraLinha(r.sala().getId(), r.sala().getNome(), r)).toList());
 			req.setAttribute("total", paraLinha(null, "Todas as salas", somar(resumos)));
 		} catch (RegraNegocioException e) {
-			req.setAttribute("mensagemErro", e.getMessage());
+			Mensagens.erroNaPagina(req, e);
 		}
 		req.getRequestDispatcher("/WEB-INF/jsp/relatorios.jsp").forward(req, resp);
 	}

@@ -43,7 +43,7 @@ public class BuscaServlet extends HttpServlet {
 						Parametros.horaOpcional(req.getParameter("inicio")),
 						Parametros.horaOpcional(req.getParameter("fim"))));
 			} catch (RegraNegocioException e) {
-				req.setAttribute("mensagemErro", e.getMessage());
+				Mensagens.erroNaPagina(req, e);
 			}
 		}
 

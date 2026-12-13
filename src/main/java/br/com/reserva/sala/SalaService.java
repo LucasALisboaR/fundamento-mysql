@@ -13,6 +13,7 @@ import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
 import br.com.reserva.usuario.Usuario;
@@ -31,7 +32,7 @@ public class SalaService {
 
 	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
 			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
-		return Transacao.executar(session -> {
+		Sala criada = Transacao.executar(session -> {
 			if (!usuario.ehAdministrador()) {
 				throw new AcessoNegadoException();
 			}
@@ -48,6 +49,8 @@ public class SalaService {
 			session.persist(sala);
 			return sala;
 		});
+		Eventos.registrar("Sala " + criada.getId() + " (\"" + criada.getNome() + "\") criada.");
+		return criada;
 	}
 
 	public void definirRecursos(Long salaId, Set<Long> recursoIds, Usuario usuario) {
@@ -65,6 +68,7 @@ public class SalaService {
 
 			aplicarRecursos(session, sala, recursoIds);
 		});
+		Eventos.registrar("Recursos da sala " + salaId + " definidos: " + recursoIds + ".");
 	}
 
 	public void validar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
