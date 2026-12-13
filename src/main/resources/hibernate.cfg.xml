@@ -28,11 +28,11 @@
 		<property name="hibernate.c3p0.acquire_increment">1</property>
 		<property name="hibernate.c3p0.timeout">300</property>
 
-		<mapping class="br.com.reserva.model.Usuario" />
-		<mapping class="br.com.reserva.model.Sala" />
-		<mapping class="br.com.reserva.model.Recurso" />
-		<mapping class="br.com.reserva.model.SerieReserva" />
-		<mapping class="br.com.reserva.model.Reserva" />
-		<mapping class="br.com.reserva.model.Bloqueio" />
+		<mapping class="br.com.reserva.usuario.Usuario" />
+		<mapping class="br.com.reserva.sala.Sala" />
+		<mapping class="br.com.reserva.recurso.Recurso" />
+		<mapping class="br.com.reserva.serie.SerieReserva" />
+		<mapping class="br.com.reserva.reserva.Reserva" />
+		<mapping class="br.com.reserva.bloqueio.Bloqueio" />
 	</session-factory>
 </hibernate-configuration>
