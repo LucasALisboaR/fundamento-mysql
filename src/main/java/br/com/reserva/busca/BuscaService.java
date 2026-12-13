@@ -1,7 +1,6 @@
 package br.com.reserva.busca;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -11,14 +10,13 @@ import java.util.Set;
 
 import org.hibernate.Session;
 
-import br.com.reserva.bloqueio.BloqueioDAO;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.ReservaDAO;
-import br.com.reserva.reserva.ReservaService;
+import br.com.reserva.reserva.Disponibilidade;
+import br.com.reserva.reserva.RegrasDeReserva;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
@@ -26,12 +24,11 @@ import br.com.reserva.sala.SalaDAO;
 public class BuscaService {
 	private final RecursoDAO recursoDAO = new RecursoDAO();
 	private final SalaDAO salaDAO = new SalaDAO();
-	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
-	private final ReservaDAO reservaDAO = new ReservaDAO();
-	private final ReservaService reservaService;
+	private final Disponibilidade disponibilidade = new Disponibilidade();
+	private final RegrasDeReserva regras;
 
 	public BuscaService(Clock clock) {
-		this.reservaService = new ReservaService(clock);
+		this.regras = new RegrasDeReserva(clock);
 	}
 
 	public List<SalaEncontrada> buscaSalas(Set<Long> recursoIds, Integer capacidadeMinima, LocalDate dia,
@@ -55,9 +52,9 @@ public class BuscaService {
 
 			for (Sala sala : salas) {
 				if (temHorario) {
-					Instant inicio = dia.atTime(horaInicio).atZone(sala.getFuso()).toInstant();
-					Instant fim = dia.atTime(horaFim).atZone(sala.getFuso()).toInstant();
-					Reserva teste = new Reserva("Busca", inicio, fim, Math.max(capacidade, 1),
+					// O mesmo horário informado vale no fuso de CADA sala.
+					Reserva teste = new Reserva("Busca", sala.instante(dia, horaInicio), sala.instante(dia, horaFim),
+							Math.max(capacidade, 1),
 							StatusReserva.CONFIRMADA, null, sala, null, null);
 
 					if (!estaLivre(session, teste)) {
@@ -83,16 +80,10 @@ public class BuscaService {
 
 	private boolean estaLivre(Session session, Reserva reserva) {
 		try {
-			reservaService.validar(reserva);
+			regras.validar(reserva);
 		} catch (RegraNegocioException e) {
 			return false;
 		}
-
-		if (bloqueioDAO.existeBloqueio(session, reserva.getSala().getId(), reserva.getInicioUtc(),
-				reserva.getFimUtc())) {
-			return false;
-		}
-
-		return !reservaDAO.existeConflito(session, reserva);
+		return disponibilidade.impedimento(session, reserva).isEmpty();
 	}
 }

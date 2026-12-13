@@ -11,18 +11,19 @@ import java.util.List;
 
 import org.hibernate.Session;
 
-import br.com.reserva.bloqueio.BloqueioDAO;
 import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.reserva.Disponibilidade;
+import br.com.reserva.reserva.Disponibilidade.Impedimento;
+import br.com.reserva.reserva.RegrasDeReserva;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.reserva.ReservaService;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class SerieService {
@@ -32,14 +33,16 @@ public class SerieService {
 	private final Clock clock;
 
 	private final SalaDAO salaDAO = new SalaDAO();
-	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
+	private final Disponibilidade disponibilidade = new Disponibilidade();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
 	private final SerieReservaDAO serieReservaDao = new SerieReservaDAO();
 	private final ReservaService reservaService;
+	private final RegrasDeReserva regras;
 
 	public SerieService(Clock clock) {
 		this.clock = clock;
 		reservaService = new ReservaService(clock);
+		regras = new RegrasDeReserva(clock);
 	}
 
 	public PreviaDaSerie previa(PedidoDeSerie pedido, Usuario usuario) {
@@ -98,13 +101,11 @@ public class SerieService {
 			Reserva reserva = reservaDAO.buscarPorId(session, reservaId)
 					.orElseThrow(() -> new NaoEncontradoException(RESERVA_NAO_EXISTE));
 
-			boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-			boolean usuarioAdm = usuario.getPerfil() == Perfil.ADMINISTRADOR;
-			if (!usuarioAdm && !donoDaReserva) {
+			if (!reserva.podeSerGerenciadaPor(usuario)) {
 				throw new AcessoNegadoException();
 			}
 
-			if (reserva.getSerie() == null) {
+			if (!reserva.deSerie()) {
 				throw new RegraNegocioException("A reserva não faz parte de uma série.");
 			}
 
@@ -120,12 +121,7 @@ public class SerieService {
 				throw new RegraNegocioException("A reserva não pode ser cancelada.");
 			}
 
-			for (Reserva cancelada : canceladas) {
-				if (!cancelada.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
-					throw new RegraNegocioException("A reserva não pode ser cancelada.");
-				}
-				cancelada.setStatus(StatusReserva.CANCELADA);
-			}
+			canceladas.forEach(Reserva::cancelar);
 
 			return canceladas;
 		});
@@ -145,12 +141,11 @@ public class SerieService {
 			Reserva reserva = reservaDAO.buscarPorId(session, reservaId)
 					.orElseThrow(() -> new NaoEncontradoException(RESERVA_NAO_EXISTE));
 
-			boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-			if (!donoDaReserva) {
+			if (!reserva.ehDe(usuario)) {
 				throw new AcessoNegadoException();
 			}
 
-			if (reserva.getSerie() == null) {
+			if (!reserva.deSerie()) {
 				throw new RegraNegocioException("A reserva não faz parte de uma série.");
 			}
 
@@ -179,18 +174,20 @@ public class SerieService {
 			List<OcorrenciaConflitante> conflitantes = new ArrayList<>();
 
 			for (Reserva r : alvo) {
-				ZonedDateTime inicioLocal = r.getInicioUtc().atZone(r.getSala().getFuso());
-				ZonedDateTime fimLocal = r.getFimUtc().atZone(r.getSala().getFuso());
+				// O dia é lido no fuso da sala ANTIGA; a hora nova é montada no fuso da sala de destino.
+				ZonedDateTime inicioLocal = r.getSala().local(r.getInicioUtc());
+				ZonedDateTime fimLocal = r.getSala().local(r.getFimUtc());
 				LocalDate dia = inicioLocal.toLocalDate();
 				LocalTime horaInicio = novaHoraInicio != null ? novaHoraInicio : inicioLocal.toLocalTime();
 				LocalTime horaFim = novaHoraFim != null ? novaHoraFim : fimLocal.toLocalTime();
 
+				// Antes dos set: senão o auto-flush da próxima query manda um UPDATE que viola o CHECK.
 				if (!horaFim.isAfter(horaInicio)) {
 					throw new RegraNegocioException("O horário final deve ser depois do horário inicial.");
 				}
 
-				r.setInicioUtc(dia.atTime(horaInicio).atZone(sala.getFuso()).toInstant());
-				r.setFimUtc(dia.atTime(horaFim).atZone(sala.getFuso()).toInstant());
+				r.setInicioUtc(sala.instante(dia, horaInicio));
+				r.setFimUtc(sala.instante(dia, horaFim));
 				r.setSala(sala);
 				if (titulo != null && !titulo.isBlank()) {
 					r.setTitulo(titulo);
@@ -238,22 +235,16 @@ public class SerieService {
 		return new PreviaDaSerie(livres, conflitantes);
 	}
 
+	/** Motivo pelo qual a ocorrência não pode ser criada, ou null se está livre. */
 	private String motivoDoConflito(Session session, Reserva reserva) {
 		try {
-			reservaService.validar(reserva);
+			regras.validar(reserva);
 		} catch (RegraNegocioException e) {
 			return e.getMessage();
 		}
-
-		if (bloqueioDAO.existeBloqueio(session, reserva.getSala().getId(), reserva.getInicioUtc(),
-				reserva.getFimUtc())) {
-			return "Sala bloqueada neste horário.";
-		}
-
-		if (reservaDAO.existeConflito(session, reserva)) {
-			return "Já existe reserva neste horário.";
-		}
-		return null;
+		return disponibilidade.impedimento(session, reserva)
+				.map(i -> i == Impedimento.BLOQUEIO ? "Sala bloqueada neste horário." : "Já existe reserva neste horário.")
+				.orElse(null);
 	}
 
 	private void validarSerie(Sala sala, PedidoDeSerie pedido) {
@@ -267,7 +258,7 @@ public class SerieService {
 					"Para uma recorrência semanal, é necessario informar o(s) dia(s) da recorrência.");
 		}
 
-		LocalDate limiteMaximoFuturo = LocalDate.now(clock.withZone(sala.getFuso())).plusDays(60);
+		LocalDate limiteMaximoFuturo = sala.hoje(clock).plusDays(60);
 		if (pedido.dataFim().isAfter(limiteMaximoFuturo)) {
 			throw new RegraNegocioException("Antecedência máxima de 60 dias para recorrência.");
 		}

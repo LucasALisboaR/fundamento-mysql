@@ -1,7 +1,6 @@
 package br.com.reserva.serie;
 
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -55,12 +54,9 @@ public class GeradorDeOcorrencias {
 
 	private static void adicionarSeASalaFunciona(List<Ocorrencia> ocorrencias, Sala sala, LocalDate dia,
 			LocalTime horaInicio, LocalTime horaFim) {
-		if (sala.getDiasFuncionamento().contains(dia.getDayOfWeek())) {
-			ocorrencias.add(new Ocorrencia(noFusoDaSala(sala, dia, horaInicio), noFusoDaSala(sala, dia, horaFim)));
+		// Dias em que a sala não funciona são pulados em silêncio (RN11).
+		if (sala.funcionaEm(dia)) {
+			ocorrencias.add(new Ocorrencia(sala.instante(dia, horaInicio), sala.instante(dia, horaFim)));
 		}
-	}
-
-	private static Instant noFusoDaSala(Sala sala, LocalDate dia, LocalTime hora) {
-		return dia.atTime(hora).atZone(sala.getFuso()).toInstant();
 	}
 }

@@ -29,7 +29,7 @@ public class ReservaDAO {
 
 		var query = session.createQuery(hql, Long.class).setParameter("salaId", reserva.getSala().getId())
 				.setParameter("inicio", reserva.getInicioUtc()).setParameter("fim", reserva.getFimUtc())
-				.setParameter("ignorados", List.of(StatusReserva.CANCELADA, StatusReserva.NAO_COMPARECEU));
+				.setParameter("ignorados", StatusReserva.QUE_LIBERAM_HORARIO);
 
 		if (reserva.getId() != null) {
 			query.setParameter("id", reserva.getId());

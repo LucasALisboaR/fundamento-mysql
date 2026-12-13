@@ -45,17 +45,13 @@ public class ConsultaService {
 	}
 
 	public List<Reserva> listarReservasDoDia(Sala sala, LocalDate dia) {
-		return Transacao.ler(session -> reservaDAO.buscarDaSalaNoPeriodo(session, sala.getId(), inicioDoDia(sala, dia),
-					inicioDoDia(sala, dia.plusDays(1))));
+		return Transacao.ler(session -> reservaDAO.buscarDaSalaNoPeriodo(session, sala.getId(), sala.inicioDoDia(dia),
+				sala.inicioDoDia(dia.plusDays(1))));
 	}
 
 	public List<Bloqueio> listarBloqueiosDoDia(Sala sala, LocalDate dia) {
-		return Transacao.ler(session -> bloqueioDAO.buscarNoPeriodo(session, sala.getId(), inicioDoDia(sala, dia),
-					inicioDoDia(sala, dia.plusDays(1))));
-	}
-
-	private Instant inicioDoDia(Sala sala, LocalDate dia) {
-		return dia.atStartOfDay(sala.getFuso()).toInstant();
+		return Transacao.ler(session -> bloqueioDAO.buscarNoPeriodo(session, sala.getId(), sala.inicioDoDia(dia),
+				sala.inicioDoDia(dia.plusDays(1))));
 	}
 
 	

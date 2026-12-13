@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -13,10 +14,7 @@ import java.util.Locale;
 
 import br.com.reserva.bloqueio.Bloqueio;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.ReservaService;
-import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class MontadorDaAgenda {
@@ -35,7 +33,7 @@ public class MontadorDaAgenda {
 	}
 
 	public LocalDate hoje(Sala sala) {
-		return LocalDate.now(clock.withZone(sala.getFuso()));
+		return sala.hoje(clock);
 	}
 
 	public String porExtenso(LocalDate dia) {
@@ -80,7 +78,7 @@ public class MontadorDaAgenda {
 		}
 		LocalTime primeiro = sala.getAbertura();
 		if (dia.equals(hoje)) {
-			LocalTime agora = clock.instant().atZone(sala.getFuso()).toLocalTime();
+			LocalTime agora = sala.local(clock.instant()).toLocalTime();
 			long segundosPorIntervalo = INTERVALO.toSeconds();
 			long arredondado = (agora.toSecondOfDay() + segundosPorIntervalo - 1) / segundosPorIntervalo
 					* segundosPorIntervalo;
@@ -101,22 +99,15 @@ public class MontadorDaAgenda {
 		Instant agora = clock.instant();
 		List<ReservaNaAgenda> lista = new ArrayList<>();
 		for (Reserva r : reservasDoDia) {
-			LocalTime inicio = r.getInicioUtc().atZone(sala.getFuso()).toLocalTime();
-			LocalTime fim = r.getFimUtc().atZone(sala.getFuso()).toLocalTime();
-			boolean minha = r.getUsuario().getId().equals(usuario.getId());
-			boolean confirmada = r.getStatus() == StatusReserva.CONFIRMADA;
-			boolean ocupaHorario = r.getStatus() != StatusReserva.CANCELADA
-					&& r.getStatus() != StatusReserva.NAO_COMPARECEU;
-			boolean podeCancelar = confirmada && r.getInicioUtc().isAfter(agora)
-					&& (minha || usuario.getPerfil() == Perfil.ADMINISTRADOR);
-			boolean podeFazerCheckin = minha && confirmada && !agora.isBefore(r.getInicioUtc())
-					&& agora.isBefore(r.getInicioUtc().plus(ReservaService.LIMITE_CHECKIN));
+			LocalTime inicio = sala.local(r.getInicioUtc()).toLocalTime();
+			LocalTime fim = sala.local(r.getFimUtc()).toLocalTime();
+			boolean minha = r.ehDe(usuario);
 			double topo = percentual(sala, inicio);
 
 			lista.add(new ReservaNaAgenda(r.getId(), r.getTitulo(), r.getUsuario().getNome(), r.getParticipantes(),
 					inicio.format(HORA) + " – " + fim.format(HORA), r.getStatus().name().toLowerCase(),
-					textoDoStatus(r.getStatus()), ocupaHorario, topo, percentual(sala, fim) - topo, minha,
-					podeCancelar, podeFazerCheckin));
+					r.getStatus().getDescricao(), r.getStatus().ocupaHorario(), topo, percentual(sala, fim) - topo,
+					minha, r.podeSerCanceladaPor(usuario, agora), minha && r.aguardandoCheckin(agora)));
 		}
 		return lista;
 	}
@@ -124,10 +115,10 @@ public class MontadorDaAgenda {
 	public List<BloqueioNaAgenda> bloqueios(Sala sala, LocalDate dia, List<Bloqueio> bloqueiosDoDia) {
 		List<BloqueioNaAgenda> lista = new ArrayList<>();
 		for (Bloqueio b : bloqueiosDoDia) {
-			LocalTime inicio = b.getInicioUtc().atZone(sala.getFuso()).toLocalDate().isBefore(dia) ? LocalTime.MIN
-					: b.getInicioUtc().atZone(sala.getFuso()).toLocalTime();
-			LocalTime fim = b.getFimUtc().atZone(sala.getFuso()).toLocalDate().isAfter(dia) ? LocalTime.MAX
-					: b.getFimUtc().atZone(sala.getFuso()).toLocalTime();
+			ZonedDateTime inicioLocal = sala.local(b.getInicioUtc());
+			ZonedDateTime fimLocal = sala.local(b.getFimUtc());
+			LocalTime inicio = inicioLocal.toLocalDate().isBefore(dia) ? LocalTime.MIN : inicioLocal.toLocalTime();
+			LocalTime fim = fimLocal.toLocalDate().isAfter(dia) ? LocalTime.MAX : fimLocal.toLocalTime();
 			double topo = percentual(sala, inicio);
 			lista.add(new BloqueioNaAgenda(b.getMotivo(), inicio.format(HORA) + " – " + fim.format(HORA), topo,
 					percentual(sala, fim) - topo));
@@ -139,7 +130,7 @@ public class MontadorDaAgenda {
 		if (!dia.equals(hoje(sala))) {
 			return null;
 		}
-		LocalTime agora = clock.instant().atZone(sala.getFuso()).toLocalTime();
+		LocalTime agora = sala.local(clock.instant()).toLocalTime();
 		boolean dentroDoHorario = !agora.isBefore(sala.getAbertura()) && agora.isBefore(sala.getFechamento());
 		return dentroDoHorario ? percentual(sala, agora) : null;
 	}
@@ -163,15 +154,5 @@ public class MontadorDaAgenda {
 			}
 		}
 		return horarios;
-	}
-
-	public static String textoDoStatus(StatusReserva status) {
-		return switch (status) {
-		case CONFIRMADA -> "Confirmada";
-		case EM_USO -> "Em uso";
-		case CONCLUIDA -> "Concluída";
-		case CANCELADA -> "Cancelada";
-		case NAO_COMPARECEU -> "Não compareceu";
-		};
 	}
 }

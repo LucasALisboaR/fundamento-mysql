@@ -6,15 +6,14 @@ import java.util.List;
 import java.util.logging.Logger;
 
 import br.com.reserva.comum.AcessoNegadoException;
+import br.com.reserva.comum.Intervalo;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
-import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class BloqueioService {
@@ -35,11 +34,11 @@ public class BloqueioService {
 
 	public List<Reserva> bloquear(Long salaId, Instant inicio, Instant fim, String motivo, Usuario usuario) {
 		List<Reserva> afetadas = Transacao.executar(session -> {
-			if (usuario.getPerfil() != Perfil.ADMINISTRADOR) {
+			if (!usuario.ehAdministrador()) {
 				throw new AcessoNegadoException();
 			}
 
-			if (!fim.isAfter(inicio)) {
+			if (!new Intervalo(inicio, fim).fimDepoisDoInicio()) {
 				throw new RegraNegocioException("O fim deve ser depois do inicio.");
 			}
 
@@ -55,12 +54,9 @@ public class BloqueioService {
 					.orElseThrow(() -> new NaoEncontradoException("A sala não existe."));
 
 			List<Reserva> canceladas = reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
-			for (Reserva reserva : canceladas) {
-				if (!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
-					throw new RegraNegocioException("A reserva não pode ser cancelada.");
-				}
-				reserva.setStatus(StatusReserva.CANCELADA);
-			}
+			// Entidades gerenciadas por esta sessão: o dirty checking grava o CANCELADA no commit.
+			// Usa Reserva.cancelar() (só a transição da RN08): CONFIRMADA já iniciada também é cancelada.
+			canceladas.forEach(Reserva::cancelar);
 
 			session.persist(new Bloqueio(inicio, fim, motivo, sala));
 			return canceladas;

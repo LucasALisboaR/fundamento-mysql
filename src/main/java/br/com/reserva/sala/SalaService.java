@@ -14,7 +14,6 @@ import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class SalaService {
@@ -24,7 +23,7 @@ public class SalaService {
 	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
 			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
 		return Transacao.executar(session -> {
-			if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+			if (!usuario.ehAdministrador()) {
 				throw new AcessoNegadoException();
 			}
 
@@ -44,7 +43,7 @@ public class SalaService {
 
 	public void definirRecursos(Long salaId, Set<Long> recursoIds, Usuario usuario) {
 		Transacao.executarSemRetorno(session -> {
-			if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+			if (!usuario.ehAdministrador()) {
 				throw new AcessoNegadoException();
 			}
 

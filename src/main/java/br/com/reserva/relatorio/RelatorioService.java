@@ -14,7 +14,6 @@ import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class RelatorioService {
@@ -23,7 +22,7 @@ public class RelatorioService {
 	private final ReservaDAO reservaDAO = new ReservaDAO();
 
 	public List<ResumoDaSala> resumirSalas(LocalDate de, LocalDate ate, Usuario usuario) {
-		if (usuario == null || usuario.getPerfil() != Perfil.ADMINISTRADOR) {
+		if (usuario == null || !usuario.ehAdministrador()) {
 			throw new AcessoNegadoException("Apenas administradores podem ver relatórios.");
 		}
 		if (de == null || ate == null) {
@@ -36,8 +35,9 @@ public class RelatorioService {
 		return Transacao.ler(session -> {
 			List<ResumoDaSala> resumos = new ArrayList<>();
 			for (Sala sala : salaDAO.listarTodas(session)) {
-				Instant inicio = de.atStartOfDay(sala.getFuso()).toInstant();
-				Instant fim = ate.plusDays(1).atStartOfDay(sala.getFuso()).toInstant();
+				// [de 00:00, ate + 1 00:00) no fuso da sala, filtrado pelo início da reserva.
+				Instant inicio = sala.inicioDoDia(de);
+				Instant fim = sala.inicioDoDia(ate.plusDays(1));
 
 				Map<StatusReserva, Long> quantidadePorStatus = new EnumMap<>(StatusReserva.class);
 				for (Object[] linha : reservaDAO.contarPorStatusNoPeriodo(session, sala.getId(), inicio, fim)) {

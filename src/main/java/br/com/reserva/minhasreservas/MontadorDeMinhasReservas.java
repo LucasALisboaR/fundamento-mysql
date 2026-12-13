@@ -10,10 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import br.com.reserva.agenda.MontadorDaAgenda;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.ReservaService;
-import br.com.reserva.reserva.StatusReserva;
 
 public class MontadorDeMinhasReservas {
 
@@ -37,30 +34,26 @@ public class MontadorDeMinhasReservas {
 		Instant agora = clock.instant();
 		List<MinhaReserva> lista = new ArrayList<>();
 		for (Reserva r : reservas) {
-			ZonedDateTime inicio = r.getInicioUtc().atZone(r.getSala().getFuso());
-			ZonedDateTime fim = r.getFimUtc().atZone(r.getSala().getFuso());
-			boolean confirmada = r.getStatus() == StatusReserva.CONFIRMADA;
-			boolean podeFazerCheckin = confirmada && !agora.isBefore(r.getInicioUtc())
-					&& agora.isBefore(r.getInicioUtc().plus(ReservaService.LIMITE_CHECKIN));
+			ZonedDateTime inicio = r.getSala().local(r.getInicioUtc());
+			ZonedDateTime fim = r.getSala().local(r.getFimUtc());
 
 			lista.add(new MinhaReserva(r.getId(), r.getTitulo(), r.getSala().getId(), r.getSala().getNome(),
 					diaComInicialMaiuscula(inicio), inicio.toLocalDate().toString(),
 					HORA.format(inicio) + " – " + HORA.format(fim), r.getStatus().name().toLowerCase(),
-					MontadorDaAgenda.textoDoStatus(r.getStatus()), r.getSerie() != null, podeAlterar(r, agora),
-					podeFazerCheckin));
+					r.getStatus().getDescricao(), r.deSerie(), r.podeSerAlterada(agora), r.aguardandoCheckin(agora)));
 		}
 		return lista;
 	}
 
 	public Optional<ReservaEmEdicao> emEdicao(List<Reserva> proximas, Long reservaId) {
 		Instant agora = clock.instant();
-		return proximas.stream().filter(r -> r.getId().equals(reservaId)).filter(r -> podeAlterar(r, agora))
+		return proximas.stream().filter(r -> r.getId().equals(reservaId)).filter(r -> r.podeSerAlterada(agora))
 				.findFirst().map(r -> {
-					ZonedDateTime inicio = r.getInicioUtc().atZone(r.getSala().getFuso());
-					ZonedDateTime fim = r.getFimUtc().atZone(r.getSala().getFuso());
+					ZonedDateTime inicio = r.getSala().local(r.getInicioUtc());
+					ZonedDateTime fim = r.getSala().local(r.getFimUtc());
 					return new ReservaEmEdicao(r.getId(), r.getTitulo(), r.getSala().getId(), r.getSala().getNome(),
 							diaComInicialMaiuscula(inicio), inicio.toLocalDate().toString(), HORA.format(inicio),
-							HORA.format(fim), r.getSerie() != null);
+							HORA.format(fim), r.deSerie());
 				});
 	}
 
@@ -73,10 +66,6 @@ public class MontadorDeMinhasReservas {
 			}
 		}
 		return horarios;
-	}
-
-	private boolean podeAlterar(Reserva r, Instant agora) {
-		return r.getStatus() == StatusReserva.CONFIRMADA && r.getInicioUtc().isAfter(agora);
 	}
 
 	private String diaComInicialMaiuscula(ZonedDateTime inicio) {

@@ -4,7 +4,6 @@ import br.com.reserva.comum.AcessoNegadoException;
 import br.com.reserva.comum.NaoEncontradoException;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
 public class RecursoService {
@@ -46,7 +45,7 @@ public class RecursoService {
 
 	public void excluir(Long recursoId, Usuario usuario) {
 		Transacao.executarSemRetorno(session -> {
-			if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+			if (!usuario.ehAdministrador()) {
 				throw new AcessoNegadoException();
 			}
 
@@ -63,7 +62,7 @@ public class RecursoService {
 	}
 
 	private void validaRecurso(Usuario usuario, String nome) {
-		if (!usuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+		if (!usuario.ehAdministrador()) {
 			throw new AcessoNegadoException();
 		}
 

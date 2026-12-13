@@ -1,8 +1,12 @@
 package br.com.reserva.sala;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -21,6 +25,7 @@ import javax.persistence.Table;
 import javax.persistence.Transient;
 
 import br.com.reserva.comum.BaseEntity;
+import br.com.reserva.comum.Intervalo;
 import br.com.reserva.comum.LocalTimeConverter;
 import br.com.reserva.comum.ZoneIdConverter;
 import br.com.reserva.recurso.Recurso;
@@ -87,6 +92,40 @@ public class Sala extends BaseEntity {
 	            .collect(Collectors.joining(","));
 	}
 
+	// ---- Fuso da sala: TODA conversão entre horário local e instante UTC passa por aqui ----
+
+	/** Dia + hora no relógio da sala → instante UTC. */
+	public Instant instante(LocalDate dia, LocalTime hora) {
+		return dia.atTime(hora).atZone(fuso).toInstant();
+	}
+
+	public Intervalo intervalo(LocalDate dia, LocalTime inicio, LocalTime fim) {
+		return new Intervalo(instante(dia, inicio), instante(dia, fim));
+	}
+
+	/** Meia-noite do dia no fuso da sala (o "dia" não é contado em UTC). */
+	public Instant inicioDoDia(LocalDate dia) {
+		return dia.atStartOfDay(fuso).toInstant();
+	}
+
+	/** O dia inteiro [00:00, 00:00 do dia seguinte) no fuso da sala. */
+	public Intervalo dia(LocalDate dia) {
+		return new Intervalo(inicioDoDia(dia), inicioDoDia(dia.plusDays(1)));
+	}
+
+	/** Instante UTC → data e hora no relógio da sala. */
+	public ZonedDateTime local(Instant instante) {
+		return instante.atZone(fuso);
+	}
+
+	public LocalDate hoje(Clock clock) {
+		return LocalDate.now(clock.withZone(fuso));
+	}
+
+	public boolean funcionaEm(LocalDate dia) {
+		return diasFuncionamento.contains(dia.getDayOfWeek());
+	}
+
 	public String getNome() {
 		return nome;
 	}
@@ -101,10 +140,6 @@ public class Sala extends BaseEntity {
 
 	public void setCapacidade(Integer capacidade) {
 		this.capacidade = capacidade;
-	}
-
-	public boolean validarCapacidade() {
-		return capacidade != null && capacidade > 0;
 	}
 
 	public ZoneId getFuso() {
@@ -131,11 +166,6 @@ public class Sala extends BaseEntity {
 		this.fechamento = fechamento;
 	}
 
-	public boolean validarAberturaEFechamento() {
-		boolean hasValue = abertura != null && fechamento != null;
-		return hasValue && fechamento.isAfter(abertura);
-	}
-	
 	public Set<DayOfWeek> getDiasFuncionamento() {
 		return Collections.unmodifiableSet(diasFuncionamento);
 	}
