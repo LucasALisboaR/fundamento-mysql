@@ -33,7 +33,13 @@ fundamento-mysql/
 ├── .env                           senha do container (não versionado)
 ├── pom.xml
 └── src/
-    ├── main/java/br/com/reserva/  classes do projeto
+    ├── main/java/br/com/reserva/  classes do projeto, um pacote por funcionalidade
+    │   ├── comum/                 transação, intervalo, exceções, web e log
+    │   ├── usuario/ sala/ recurso/
+    │   ├── reserva/               reserva, regras RN03–RN06, job da RN09
+    │   ├── serie/ bloqueio/ busca/
+    │   ├── agenda/ minhasreservas/ relatorio/
+    │   └── saude/                 GET /health
     ├── main/resources/
     │   └── hibernate.cfg.xml      configuração do Hibernate
     └── main/webapp/               JSPs e WEB-INF
@@ -105,13 +111,28 @@ O caminho é o nome do projeto no Eclipse (`java-mysql-fundamentos`, herdado do 
 
 Sem usuário escolhido, qualquer rota leva para `/entrar`. Depois de escolher, a página inicial é a agenda.
 
+## Logs e saúde
+
+Os logs usam só o `java.util.logging` do JDK e saem no console do Tomcat, uma linha por registro:
+
+```
+2026-12-08T13:00:00.123Z INFO    [req=3f9a1c2e usuario=7] br.com.reserva.eventos - Reserva 42 criada na sala 3 ...
+```
+
+- `req` é o id da requisição (também devolvido no cabeçalho `X-Request-Id`); `usuario` é o id de quem está logado.
+- Cada requisição gera uma linha com método, caminho, status e tempo. Erros 500 saem com a pilha.
+- Operações de negócio (reservar, cancelar, check-in, séries, bloqueios, salas, recursos) saem no logger `br.com.reserva.eventos`.
+- Consultas SQL acima de 500 ms saem no logger `org.hibernate.SQL_SLOW`.
+
+`GET /health` não exige login e devolve JSON com o estado do banco e do job que marca as reservas sem check-in. Responde `200` quando está tudo certo e `503` quando o banco não responde ou o job está há mais de 3 minutos sem rodar com sucesso.
+
 ## Testes
 
 ```bash
 mvn test
 ```
 
-Os testes de regras (RN01 a RN14) rodam sem banco. Os testes de integração precisam do MySQL do Docker em execução.
+Os testes unitários rodam sem banco. Os testes de integração sobem um MySQL 8.2 próprio com Testcontainers, a partir do script de `docker/init/`: precisam do Docker em execução, mas não do container do `docker compose`.
 
 ## Problemas comuns
 
