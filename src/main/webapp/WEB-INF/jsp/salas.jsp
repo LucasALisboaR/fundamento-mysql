@@ -8,7 +8,7 @@
 	<section class="sala-resumo">
 		<div>
 			<h1>Salas</h1>
-			<p class="suave">Cadastre salas e defina os recursos de cada uma.</p>
+			<p class="suave">Cadastre salas e edite o funcionamento e os recursos de cada uma.</p>
 		</div>
 	</section>
 
@@ -39,21 +39,93 @@
 							<c:if test="${empty s.recursos()}"><span class="suave">Nenhum</span></c:if>
 						</span>
 					</div>
-					<details class="editar-recursos">
-						<summary class="botao botao-contorno botao-pequeno">Alterar recursos</summary>
+					<c:set var="editando" value="${erroNaEdicao == s.id()}" />
+					<details class="editar-recursos" ${editando ? 'open' : ''}>
+						<summary class="botao botao-contorno botao-pequeno">Editar sala</summary>
 						<form method="post" action="${raiz}/admin/salas" class="formulario">
-							<input type="hidden" name="acao" value="recursos">
+							<input type="hidden" name="acao" value="editar">
 							<input type="hidden" name="salaId" value="${s.id()}">
-							<div class="opcoes-recurso">
-								<c:forEach var="recurso" items="${recursos}">
-									<label class="opcao-recurso">
-										<input type="checkbox" name="recursoId" value="${recurso.id}" ${s.recursoIds().contains(recurso.id) ? 'checked' : ''}>
-										<span><c:out value="${recurso.nome}" /></span>
-									</label>
-								</c:forEach>
-								<c:if test="${empty recursos}"><span class="suave">Nenhum recurso cadastrado.</span></c:if>
+							<label class="campo">
+								<span>Nome</span>
+								<input type="text" name="nome" maxlength="120" required
+									value="${fn:escapeXml(editando ? param.nome : s.nome())}">
+							</label>
+							<div class="campos-lado-a-lado">
+								<label class="campo">
+									<span>Capacidade</span>
+									<input type="number" name="capacidade" min="1" required
+										value="${fn:escapeXml(editando ? param.capacidade : s.capacidade())}">
+								</label>
+								<label class="campo">
+									<span>Fuso</span>
+									<c:set var="fusoDaSala" value="${editando ? param.fuso : s.fuso()}" />
+									<select name="fuso">
+										<c:forEach var="f" items="${fusos}">
+											<option value="${f}" ${f == fusoDaSala ? 'selected' : ''}>${fn:replace(f, '_', ' ')}</option>
+										</c:forEach>
+									</select>
+								</label>
 							</div>
-							<button type="submit" class="botao botao-primario botao-pequeno edicao-botao">Salvar recursos</button>
+							<div class="campos-lado-a-lado">
+								<c:set var="aberturaDaSala" value="${editando ? param.abertura : s.abertura()}" />
+								<c:set var="fechamentoDaSala" value="${editando ? param.fechamento : s.fechamento()}" />
+								<label class="campo">
+									<span>Abre às</span>
+									<select name="abertura">
+										<c:forEach var="h" items="${horarios}">
+											<option value="${h}" ${h == aberturaDaSala ? 'selected' : ''}>${h}</option>
+										</c:forEach>
+									</select>
+								</label>
+								<label class="campo">
+									<span>Fecha às</span>
+									<select name="fechamento">
+										<c:forEach var="h" items="${horarios}">
+											<option value="${h}" ${h == fechamentoDaSala ? 'selected' : ''}>${h}</option>
+										</c:forEach>
+									</select>
+								</label>
+							</div>
+							<fieldset class="campo dias-semana">
+								<legend>Dias de funcionamento</legend>
+								<div class="opcoes-dia">
+									<c:forTokens var="item" items="MONDAY:Seg,TUESDAY:Ter,WEDNESDAY:Qua,THURSDAY:Qui,FRIDAY:Sex,SATURDAY:Sáb,SUNDAY:Dom" delims=",">
+										<c:set var="codigoDia" value="${fn:substringBefore(item, ':')}" />
+										<c:set var="marcado" value="${s.diasCodigos().contains(codigoDia)}" />
+										<c:if test="${editando}">
+											<c:set var="marcado" value="false" />
+											<c:forEach var="d" items="${paramValues.dias}">
+												<c:if test="${d == codigoDia}"><c:set var="marcado" value="true" /></c:if>
+											</c:forEach>
+										</c:if>
+										<label class="opcao-dia">
+											<input type="checkbox" name="dias" value="${codigoDia}" ${marcado ? 'checked' : ''}>
+											<span>${fn:substringAfter(item, ':')}</span>
+										</label>
+									</c:forTokens>
+								</div>
+							</fieldset>
+							<fieldset class="campo busca-recursos">
+								<legend>Recursos</legend>
+								<div class="opcoes-recurso">
+									<c:forEach var="recurso" items="${recursos}">
+										<c:set var="marcado" value="${s.recursoIds().contains(recurso.id)}" />
+										<c:if test="${editando}">
+											<c:set var="marcado" value="false" />
+											<c:forEach var="idMarcado" items="${paramValues.recursoId}">
+												<c:if test="${idMarcado == recurso.id}"><c:set var="marcado" value="true" /></c:if>
+											</c:forEach>
+										</c:if>
+										<label class="opcao-recurso">
+											<input type="checkbox" name="recursoId" value="${recurso.id}" ${marcado ? 'checked' : ''}>
+											<span><c:out value="${recurso.nome}" /></span>
+										</label>
+									</c:forEach>
+									<c:if test="${empty recursos}"><span class="suave">Nenhum recurso cadastrado.</span></c:if>
+								</div>
+							</fieldset>
+							<p class="suave">Mudanças que deixariam reservas futuras fora das regras da sala são recusadas. O fuso só pode mudar se a sala não tiver reservas futuras.</p>
+							<button type="submit" class="botao botao-primario botao-pequeno edicao-botao">Salvar alterações</button>
 						</form>
 					</details>
 				</article>

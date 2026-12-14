@@ -2,7 +2,6 @@ package br.com.reserva.minhasreservas;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -14,8 +13,6 @@ import br.com.reserva.reserva.Reserva;
 public class MontadorDeMinhasReservas {
 
 	private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("EEEE, dd/MM", Formatos.PT_BR);
-	private static final LocalTime PRIMEIRO_HORARIO = LocalTime.of(6, 0);
-	private static final LocalTime ULTIMO_HORARIO = LocalTime.of(23, 45);
 
 	private final Clock clock;
 
@@ -44,10 +41,6 @@ public class MontadorDeMinhasReservas {
 		return new ReservaEmEdicao(r.getId(), r.getTitulo(), r.getSala().getId(), r.getSala().getNome(),
 				diaComInicialMaiuscula(inicio), inicio.toLocalDate().toString(), Formatos.HORA.format(inicio),
 				Formatos.HORA.format(fim), r.deSerie());
-	}
-
-	public List<String> horarios() {
-		return Formatos.horariosDe15Em15(PRIMEIRO_HORARIO, ULTIMO_HORARIO);
 	}
 
 	private String diaComInicialMaiuscula(ZonedDateTime inicio) {

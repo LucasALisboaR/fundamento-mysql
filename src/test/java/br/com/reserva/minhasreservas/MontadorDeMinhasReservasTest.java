@@ -106,14 +106,4 @@ class MontadorDeMinhasReservasTest {
 		assertEquals("10:00", e.inicio());
 		assertEquals("11:30", e.fim());
 	}
-
-	@Test
-	void horariosVaoDe15Em15DasSeisAte2345() {
-		List<String> horarios = montador.horarios();
-
-		assertEquals("06:00", horarios.get(0));
-		assertEquals("06:15", horarios.get(1));
-		assertEquals("23:45", horarios.get(horarios.size() - 1));
-		assertEquals(72, horarios.size());
-	}
 }

@@ -35,9 +35,9 @@
 
 			<label class="campo">
 				<span>Sala</span>
-				<select name="salaId">
+				<select name="salaId" data-sala-com-horario>
 					<c:forEach var="s" items="${salas}">
-						<option value="${s.id}" ${s.id == salaAtual ? 'selected' : ''}><c:out value="${s.nome}" /> · até ${s.capacidade} pessoas</option>
+						<option value="${s.id}" data-abertura="${s.abertura}" data-fechamento="${s.fechamento}" ${s.id == salaAtual ? 'selected' : ''}><c:out value="${s.nome}" /> · até ${s.capacidade} pessoas</option>
 					</c:forEach>
 				</select>
 				<c:if test="${reserva.deSerie()}">

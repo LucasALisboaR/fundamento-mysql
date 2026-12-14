@@ -10,7 +10,6 @@ public class RecursoDAO {
 
 	public List<Recurso> listarTodos(Session session) {
 		return session.createQuery("SELECT r FROM Recurso r ORDER BY r.nome", Recurso.class).list();
-
 	}
 
 	public Optional<Recurso> buscarPorId(Session session, Long id) {

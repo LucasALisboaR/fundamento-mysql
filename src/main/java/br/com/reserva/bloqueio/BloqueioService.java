@@ -66,7 +66,7 @@ public class BloqueioService {
 					.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
 
 			List<Reserva> canceladas = reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
-			canceladas.forEach(Reserva::cancelar);
+			canceladas.forEach(r -> r.cancelar());
 
 			session.persist(new Bloqueio(inicio, fim, motivo, sala));
 			return canceladas;

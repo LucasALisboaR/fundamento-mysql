@@ -12,6 +12,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
@@ -96,7 +97,7 @@ public class EditarReservaServlet extends HttpServlet {
 			throws ServletException, IOException {
 		req.setAttribute("reserva", reserva);
 		req.setAttribute("salas", salaService.listarTodas());
-		req.setAttribute("horarios", montador.horarios());
+		req.setAttribute("horarios", Formatos.horariosDoDia());
 		req.getRequestDispatcher("/WEB-INF/jsp/editar-reserva.jsp").forward(req, resp);
 	}
 }

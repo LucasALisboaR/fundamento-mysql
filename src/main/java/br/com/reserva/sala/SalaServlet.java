@@ -3,9 +3,10 @@ package br.com.reserva.sala;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.DateTimeException;
-import java.time.LocalTime;
+import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,12 +46,15 @@ public class SalaServlet extends HttpServlet {
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
 		String acao = String.valueOf(req.getParameter("acao"));
 		try {
-			if ("recursos".equals(acao)) {
-				Long salaId = Parametros.id(req.getParameter("salaId"), "A sala não existe.");
-				salaService.definirRecursos(salaId,
+			if ("editar".equals(acao)) {
+				Sala sala = salaService.editar(req.getParameter("nome"),
+						Parametros.inteiroOpcional(req.getParameter("capacidade"), "Capacidade inválida."),
 						Parametros.ids(req.getParameterValues("recursoId"), "Recurso não encontrado."),
-						UsuarioLogado.de(req));
-				Mensagens.sucesso(req, "Recursos da sala atualizados.");
+						lerFuso(req.getParameter("fuso")), Parametros.horaOpcional(req.getParameter("abertura")),
+						Parametros.horaOpcional(req.getParameter("fechamento")),
+						new ArrayList<>(Parametros.diasDaSemana(req.getParameterValues("dias"))),
+						Parametros.id(req.getParameter("salaId"), "A sala não existe."), UsuarioLogado.de(req));
+				Mensagens.sucesso(req, "Sala \"" + sala.getNome() + "\" atualizada.");
 			} else {
 				Sala sala = salaService.criar(req.getParameter("nome"),
 						Parametros.inteiroOpcional(req.getParameter("capacidade"), "Capacidade inválida."),
@@ -64,7 +68,11 @@ public class SalaServlet extends HttpServlet {
 			resp.sendRedirect(req.getContextPath() + "/admin/salas");
 		} catch (RegraNegocioException e) {
 			Mensagens.erroNaPagina(req, e);
-			req.setAttribute("erroNaCriacao", !"recursos".equals(acao));
+			if ("editar".equals(acao)) {
+				req.setAttribute("erroNaEdicao", Parametros.idOuNulo(req.getParameter("salaId")));
+			} else {
+				req.setAttribute("erroNaCriacao", true);
+			}
 			mostrarTela(req, resp);
 		}
 	}
@@ -73,7 +81,7 @@ public class SalaServlet extends HttpServlet {
 		req.setAttribute("salas", salaService.listarTodas().stream().map(this::paraLista).toList());
 		req.setAttribute("recursos", recursoService.listarTodos());
 		req.setAttribute("fusos", FUSOS);
-		req.setAttribute("horarios", Formatos.horariosDe15Em15(LocalTime.MIDNIGHT, LocalTime.of(23, 45)));
+		req.setAttribute("horarios", Formatos.horariosDoDia());
 		req.getRequestDispatcher("/WEB-INF/jsp/salas.jsp").forward(req, resp);
 	}
 
@@ -82,8 +90,11 @@ public class SalaServlet extends HttpServlet {
 				.map(d -> d.getDisplayName(TextStyle.SHORT, Formatos.PT_BR)).collect(Collectors.joining(", "));
 		List<String> recursos = sala.getRecursos().stream().map(Recurso::getNome).sorted().toList();
 		Set<Long> recursoIds = sala.getRecursos().stream().map(Recurso::getId).collect(Collectors.toSet());
+		Set<String> diasCodigos = sala.getDiasFuncionamento().stream().map(DayOfWeek::name)
+				.collect(Collectors.toSet());
 		return new SalaNaLista(sala.getId(), sala.getNome(), sala.getCapacidade(), sala.getFuso().getId(),
-				sala.getAbertura() + " – " + sala.getFechamento(), dias, recursos, recursoIds);
+				sala.getAbertura() + " – " + sala.getFechamento(), dias, recursos, recursoIds,
+				Formatos.HORA.format(sala.getAbertura()), Formatos.HORA.format(sala.getFechamento()), diasCodigos);
 	}
 
 	private ZoneId lerFuso(String texto) {

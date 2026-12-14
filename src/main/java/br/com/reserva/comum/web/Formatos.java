@@ -17,6 +17,10 @@ public final class Formatos {
 	private Formatos() {
 	}
 
+	public static List<String> horariosDoDia() {
+		return horariosDe15Em15(LocalTime.MIDNIGHT, LocalTime.of(23, 45));
+	}
+
 	public static String horario(ZonedDateTime inicio, ZonedDateTime fim) {
 		return HORA.format(inicio) + " – " + HORA.format(fim);
 	}
