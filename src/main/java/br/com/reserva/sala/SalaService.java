@@ -1,6 +1,9 @@
 package br.com.reserva.sala;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -16,11 +19,20 @@ import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
+import br.com.reserva.reserva.Reserva;
+import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.usuario.Usuario;
 
 public class SalaService {
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final RecursoDAO recursoDAO = new RecursoDAO();
+	private final ReservaDAO reservaDAO = new ReservaDAO();
+	private final Clock clock;
+	public static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
+	
+	public SalaService (Clock clock) {
+		this.clock = clock;
+	}
 
 	public List<Sala> listarTodas() {
 		return Transacao.ler(salaDAO::listarTodas);
@@ -30,8 +42,8 @@ public class SalaService {
 		return Transacao.ler(session -> salaDAO.buscarPorId(session, id));
 	}
 
-	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
-			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
+	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
+			Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
 		Sala criada = Transacao.executar(session -> {
 			if (!usuario.ehAdministrador()) {
 				throw new AcessoNegadoException();
@@ -71,6 +83,58 @@ public class SalaService {
 		Eventos.registrar("Recursos da sala " + salaId + " definidos: " + recursoIds + ".");
 	}
 
+	public Sala editar(String novoNome, Integer novaCapacidade, Set<Long> recursoIds, ZoneId novoFuso,
+			LocalTime novaAbertura, LocalTime novoFechamento, List<DayOfWeek> novosDiasFuncionamento, Long salaId,
+			Usuario usuario) {
+
+		Sala editada = Transacao.executar(session -> {
+			if (!usuario.ehAdministrador()) {
+				throw new AcessoNegadoException();
+			}
+
+			Sala sala = salaDAO.buscaUmETravaSala(session, salaId)
+					.orElseThrow(() -> new NaoEncontradoException("A sala não existe"));
+
+			Instant agora = clock.instant();
+			List<Reserva> reservas = reservaDAO.buscarFuturasConfirmadasDaSala(session, salaId, agora);
+
+			if (novoFuso != null && !novoFuso.equals(sala.getFuso()) && !reservas.isEmpty()) {
+				throw new RegraNegocioException("Não é possível trocar o fuso de uma sala com reservas futuras.");
+			}
+
+			if (novoNome != null && !novoNome.isBlank()) 
+				sala.setNome(novoNome);
+			if (novaCapacidade != null)
+				sala.setCapacidade(novaCapacidade);
+			if (novoFuso != null)
+				sala.setFuso(novoFuso);
+			if (novaAbertura != null)
+				sala.setAbertura(novaAbertura);
+			if (novoFechamento != null)
+				sala.setFechamento(novoFechamento);
+			if (novosDiasFuncionamento != null) {
+				sala.limpaDiasDeFuncionamento();
+				novosDiasFuncionamento.forEach(sala::addDiaFuncionamento);
+			}
+
+			validar(sala.getNome(), sala.getCapacidade(), sala.getFuso(), sala.getAbertura(), sala.getFechamento(),
+					sala.getDiasFuncionamento());
+
+			long impedidas = reservas.stream().filter(r -> !sala.comporta(r)).count();
+			if (impedidas > 0) {
+				throw new RegraNegocioException(
+						"A alteração deixaria " + impedidas + " reserva(s) futura(s) fora das regras da sala.");
+			}
+			
+			aplicarRecursos(session, sala, recursoIds);
+
+			session.persist(sala);
+			return sala;
+		});
+		Eventos.registrar("Sala " + editada.getId() + " (\"" + editada.getNome() + "\") editada.");
+		return editada;
+	}
+	
 	public void validar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
 			Set<DayOfWeek> diasFuncionamento) {
 

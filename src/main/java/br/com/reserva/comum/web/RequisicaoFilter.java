@@ -13,13 +13,6 @@ import javax.servlet.http.HttpServletResponse;
 import br.com.reserva.comum.log.ContextoDeLog;
 import br.com.reserva.usuario.Usuario;
 
-/*
- * Primeiro filtro de toda requisição (declarado no web.xml para garantir a ordem):
- * - gera um id curto, devolvido no cabeçalho X-Request-Id e presente em toda
- *   linha de log desta requisição (ContextoDeLog);
- * - registra uma linha por requisição: método, caminho, status e tempo;
- * - registra com a pilha qualquer erro não tratado, antes da página de erro.
- */
 public class RequisicaoFilter extends HttpFilter {
 
 	private static final long serialVersionUID = 1L;
@@ -46,13 +39,12 @@ public class RequisicaoFilter extends HttpFilter {
 		} finally {
 			long ms = (System.nanoTime() - inicio) / 1_000_000;
 			int status = falhou ? HttpServletResponse.SC_INTERNAL_SERVER_ERROR : resp.getStatus();
-			LOG.log(nivel(caminho, status), () -> req.getMethod() + " " + caminho + " -> " + status + " (" + ms
-					+ " ms)");
+			LOG.log(nivel(caminho, status),
+					() -> req.getMethod() + " " + caminho + " -> " + status + " (" + ms + " ms)");
 			ContextoDeLog.limpar();
 		}
 	}
 
-	/** Arquivos estáticos só em FINE, para não encher o log; erros do servidor em WARNING. */
 	private static Level nivel(String caminho, int status) {
 		if (status >= 500) {
 			return Level.WARNING;

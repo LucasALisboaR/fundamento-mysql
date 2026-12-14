@@ -10,11 +10,6 @@ import javax.servlet.http.HttpServletResponse;
 
 import br.com.reserva.reserva.EstadoDoJob;
 
-/*
- * GET /health (público): 200 com status UP quando tudo está bem, 503 com
- * status DOWN quando o banco não responde ou o job da RN09 está atrasado.
- * Feito para monitoramento (ou um "curl" rápido), não para pessoas.
- */
 @WebServlet("/health")
 public class SaudeServlet extends HttpServlet {
 

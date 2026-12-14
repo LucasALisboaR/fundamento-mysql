@@ -1,6 +1,5 @@
 package br.com.reserva.comum;
 
-/** O usuário não tem permissão para a operação (perfil ou dono da reserva). */
 public class AcessoNegadoException extends RegraNegocioException {
 	private static final long serialVersionUID = 1L;
 

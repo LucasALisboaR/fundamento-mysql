@@ -15,7 +15,6 @@ import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 
-/* Identificação sem senha: o usuário escolhe quem é numa lista. */
 @WebServlet("/entrar")
 public class EntrarServlet extends HttpServlet {
 

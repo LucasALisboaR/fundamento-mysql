@@ -52,10 +52,8 @@ public class BuscaService {
 
 			for (Sala sala : salas) {
 				if (temHorario) {
-					// O mesmo horário informado vale no fuso de CADA sala.
 					Reserva teste = new Reserva("Busca", sala.instante(dia, horaInicio), sala.instante(dia, horaFim),
-							Math.max(capacidade, 1),
-							StatusReserva.CONFIRMADA, null, sala, null, null);
+							Math.max(capacidade, 1), StatusReserva.CONFIRMADA, null, sala, null, null);
 
 					if (!estaLivre(session, teste)) {
 						continue;

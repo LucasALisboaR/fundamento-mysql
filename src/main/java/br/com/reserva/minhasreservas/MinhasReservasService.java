@@ -17,10 +17,6 @@ import br.com.reserva.serie.PreviaDaSerie;
 import br.com.reserva.serie.SerieService;
 import br.com.reserva.usuario.Usuario;
 
-/*
- * Tela "Minhas reservas": lista as próximas do usuário e encaminha cada ação
- * para quem tem a regra (ReservaService para avulsa, SerieService para série).
- */
 public class MinhasReservasService {
 
 	private final Clock clock;
@@ -36,12 +32,10 @@ public class MinhasReservasService {
 		this.serieService = new SerieService(clock);
 	}
 
-	/** CONFIRMADA e EM_USO que ainda não terminaram (a reunião em andamento fica: é a hora do check-in). */
 	public List<Reserva> listarProximas(Usuario usuario) {
 		return Transacao.ler(session -> reservaDAO.buscarProximasDoUsuario(session, usuario.getId(), clock.instant()));
 	}
 
-	/** A reserva, se for do usuário e ainda puder ser alterada. */
 	public Optional<Reserva> buscarAlteravel(Usuario usuario, Long reservaId) {
 		return listarProximas(usuario).stream().filter(r -> r.getId().equals(reservaId))
 				.filter(r -> r.podeSerAlterada(clock.instant())).findFirst();
@@ -72,7 +66,6 @@ public class MinhasReservasService {
 		return new ResultadoDaAlteracao.Alterada(1);
 	}
 
-	/** Sem escopo (ou SO_ESTA) cancela só a escolhida, pelas regras do ReservaService. */
 	public List<Reserva> cancelar(Long reservaId, EscopoDaSerie escopo, Usuario usuario) {
 		return serieService.cancelar(reservaId, escopo != null ? escopo : EscopoDaSerie.SO_ESTA, usuario);
 	}

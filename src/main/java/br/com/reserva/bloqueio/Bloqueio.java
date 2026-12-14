@@ -15,7 +15,7 @@ import br.com.reserva.sala.Sala;
 @Entity
 @Table(name = "bloqueio")
 public class Bloqueio extends BaseEntity {
-	
+
 	@Column(name = "inicio_utc", nullable = false)
 	private Instant inicioUtc;
 

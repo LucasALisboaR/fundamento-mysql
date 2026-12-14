@@ -25,18 +25,13 @@ import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaService;
 
-/*
- * Reserva recorrente (RN11/RN12). acao=previa só lê; acao=criar grava e volta
- * para a agenda. O servidor não guarda a prévia: o pedido volta em campos
- * hidden e o criar reclassifica tudo.
- */
 @WebServlet("/series")
 public class SerieServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
 	private final SerieService serieService = new SerieService(Clock.systemUTC());
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(Clock.systemUTC());
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -59,8 +54,8 @@ public class SerieServlet extends HttpServlet {
 				: ModoDeCriacao.TUDO_OU_NADA;
 		try {
 			int quantidade = serieService.criar(pedido, modo, UsuarioLogado.de(req)).livres().size();
-			Mensagens.sucesso(req, quantidade == 1 ? "Série criada com 1 reserva."
-					: "Série criada com " + quantidade + " reservas.");
+			Mensagens.sucesso(req,
+					quantidade == 1 ? "Série criada com 1 reserva." : "Série criada com " + quantidade + " reservas.");
 			resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 		} catch (RegraNegocioException e) {
 			Mensagens.erroNaPagina(req, e, " Confira a situação atualizada abaixo.");
@@ -73,7 +68,6 @@ public class SerieServlet extends HttpServlet {
 		PreviaDaSerie previa = serieService.previa(pedido, UsuarioLogado.de(req));
 		Sala sala = Parametros.obrigatorio(salaService.buscar(pedido.salaId()).orElse(null), "A sala não existe.");
 
-		// Livres e conflitantes juntas, em ordem cronológica.
 		record Linha(Ocorrencia ocorrencia, String motivo) {
 		}
 		List<Linha> linhas = new ArrayList<>();
@@ -117,8 +111,8 @@ public class SerieServlet extends HttpServlet {
 
 		return new PedidoDeSerie(salaId, titulo, participantes, dataInicio, dataFim,
 				Parametros.obrigatorio(Parametros.horaOpcional(req.getParameter("inicio")), "Horário inválido."),
-				Parametros.obrigatorio(Parametros.horaOpcional(req.getParameter("fim")), "Horário inválido."),
-				tipo, dias);
+				Parametros.obrigatorio(Parametros.horaOpcional(req.getParameter("fim")), "Horário inválido."), tipo,
+				dias);
 	}
 
 	private TipoRecorrencia lerTipo(String texto) {

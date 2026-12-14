@@ -11,7 +11,6 @@ import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 
-/* Leitura da agenda: uma Session, sem transação, para a tela inteira. */
 public class AgendaService {
 
 	private final Clock clock;
@@ -24,10 +23,6 @@ public class AgendaService {
 		this.clock = clock;
 	}
 
-	/**
-	 * @param salaId sala pedida; null ou inexistente = a primeira em ordem alfabética
-	 * @param dia    dia pedido; null = hoje, no fuso da sala
-	 */
 	public AgendaDoDia carregar(Long salaId, LocalDate dia) {
 		return Transacao.ler(session -> {
 			List<Sala> salas = salaDAO.listarTodas(session);
@@ -37,7 +32,6 @@ public class AgendaService {
 
 			Sala sala = salas.stream().filter(s -> s.getId().equals(salaId)).findFirst().orElse(salas.get(0));
 			LocalDate diaEscolhido = dia != null ? dia : sala.hoje(clock);
-			// O "dia" é [00:00, 00:00 do dia seguinte) no fuso da sala, não em UTC.
 			Intervalo periodo = sala.dia(diaEscolhido);
 
 			return new AgendaDoDia(salas, sala, diaEscolhido,

@@ -25,7 +25,7 @@ public class EditarReservaServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
 	private final MinhasReservasService minhasReservas = new MinhasReservasService(Clock.systemUTC());
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(Clock.systemUTC());
 	private final MontadorDeMinhasReservas montador = new MontadorDeMinhasReservas(Clock.systemUTC());
 
 	@Override

@@ -79,7 +79,6 @@ public final class Parametros {
 		}
 	}
 
-	/** Data opcional que, se vier quebrada, vira o padrão (links da agenda, sem mensagem de erro). */
 	public static LocalDate dataOuPadrao(String texto, LocalDate padrao) {
 		try {
 			return vazio(texto) ? padrao : LocalDate.parse(texto.trim());
@@ -88,7 +87,6 @@ public final class Parametros {
 		}
 	}
 
-	/** Id opcional que, se vier quebrado, vira null. */
 	public static Long idOuNulo(String texto) {
 		try {
 			return vazio(texto) ? null : Long.valueOf(texto.trim());

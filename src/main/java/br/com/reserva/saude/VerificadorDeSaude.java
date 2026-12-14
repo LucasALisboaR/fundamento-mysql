@@ -7,12 +7,6 @@ import java.time.Instant;
 import br.com.reserva.comum.Transacao;
 import br.com.reserva.reserva.EstadoDoJob;
 
-/*
- * Confere o que a aplicação precisa para funcionar:
- * - o banco responde a um SELECT 1 (pelo mesmo pool c3p0 das telas);
- * - o job da RN09 (roda a cada 1 min) teve sucesso há no máximo ATRASO_MAXIMO.
- *   Logo depois da subida, sem nenhuma execução ainda, ele está INICIANDO.
- */
 public class VerificadorDeSaude {
 
 	static final Duration ATRASO_MAXIMO = Duration.ofMinutes(3);

@@ -63,7 +63,6 @@ public class RecursoService {
 			Recurso recurso = recursoDao.buscarPorId(session, recursoId)
 					.orElseThrow(() -> new NaoEncontradoException(RECURSO_NAO_ENCONTRADO));
 
-			// Recurso em uso numa sala violaria a FK de sala_recurso.
 			if (recursoDao.buscaSeRecursoEstaEmUso(session, recursoId)) {
 				throw new RegraNegocioException("O recurso está em uso e não pode ser excluído.");
 			}

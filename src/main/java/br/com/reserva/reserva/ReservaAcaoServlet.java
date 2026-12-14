@@ -15,7 +15,6 @@ import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.usuario.Usuario;
 
-/* Ações da agenda: reservar, cancelar e check-in. Sempre volta para a agenda (PRG). */
 @WebServlet("/reservas")
 public class ReservaAcaoServlet extends HttpServlet {
 

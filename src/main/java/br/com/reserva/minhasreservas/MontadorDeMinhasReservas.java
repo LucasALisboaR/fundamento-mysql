@@ -31,14 +31,13 @@ public class MontadorDeMinhasReservas {
 			ZonedDateTime fim = r.getSala().local(r.getFimUtc());
 
 			lista.add(new MinhaReserva(r.getId(), r.getTitulo(), r.getSala().getId(), r.getSala().getNome(),
-					diaComInicialMaiuscula(inicio), inicio.toLocalDate().toString(),
-					Formatos.horario(inicio, fim), r.getStatus().name().toLowerCase(),
-					r.getStatus().getDescricao(), r.deSerie(), r.podeSerAlterada(agora), r.aguardandoCheckin(agora)));
+					diaComInicialMaiuscula(inicio), inicio.toLocalDate().toString(), Formatos.horario(inicio, fim),
+					r.getStatus().name().toLowerCase(), r.getStatus().getDescricao(), r.deSerie(),
+					r.podeSerAlterada(agora), r.aguardandoCheckin(agora)));
 		}
 		return lista;
 	}
 
-	/** Valores atuais da reserva, no fuso da sala, para o formulário de edição. */
 	public ReservaEmEdicao emEdicao(Reserva r) {
 		ZonedDateTime inicio = r.getSala().local(r.getInicioUtc());
 		ZonedDateTime fim = r.getSala().local(r.getFimUtc());

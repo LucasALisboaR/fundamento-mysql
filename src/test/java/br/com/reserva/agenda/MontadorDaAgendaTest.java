@@ -267,6 +267,18 @@ class MontadorDaAgendaTest {
 	}
 
 	@Test
+	void bloqueioSoPodeSerExcluidoAteTerminar() {
+		Bloqueio emAndamento = new Bloqueio(horario("2026-12-07T08:00"), horario("2026-12-07T10:00"), "Pintura", sala);
+		Bloqueio terminado = new Bloqueio(horario("2026-12-07T07:00"), horario("2026-12-07T09:00"), "Limpeza", sala);
+
+		List<BloqueioNaAgenda> vistas = montador.bloqueios(sala, LocalDate.of(2026, 12, 7),
+				List.of(emAndamento, terminado));
+
+		assertTrue(vistas.get(0).podeExcluir());
+		assertFalse(vistas.get(1).podeExcluir());
+	}
+
+	@Test
 	void linhaDoAgoraSoApareceHojeEDentroDoHorario() {
 		LocalDate hoje = LocalDate.of(2026, 12, 7);
 

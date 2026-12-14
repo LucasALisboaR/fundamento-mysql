@@ -17,11 +17,6 @@ import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 import br.com.reserva.usuario.Usuario;
 
-/*
- * RN14: bloqueio administrativo. A prévia só lê; a confirmação trava a sala,
- * cancela as reservas CONFIRMADA do período (as presentes NO MOMENTO da
- * confirmação), grava o bloqueio e, só depois do commit, notifica os donos.
- */
 public class BloqueioService {
 
 	private static final Logger LOG = Logger.getLogger(BloqueioService.class.getName());
@@ -31,12 +26,12 @@ public class BloqueioService {
 
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
+	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
 
 	public BloqueioService(Clock clock) {
 		this.clock = clock;
 	}
 
-	/** Prévia com as mesmas validações da confirmação: o erro aparece antes, não só ao confirmar. */
 	public ReservasAfetadas previa(PedidoDeBloqueio pedido, Usuario usuario) {
 		exigirAdministrador(usuario);
 		return Transacao.ler(session -> {
@@ -50,7 +45,6 @@ public class BloqueioService {
 		});
 	}
 
-	/** Converte o pedido no fuso da sala e confirma o bloqueio. */
 	public ReservasAfetadas bloquear(PedidoDeBloqueio pedido, Usuario usuario) {
 		exigirAdministrador(usuario);
 		Sala sala = Transacao.ler(session -> salaDAO.buscarPorId(session, pedido.salaId()))
@@ -71,22 +65,34 @@ public class BloqueioService {
 			Sala sala = salaDAO.buscaUmETravaSala(session, salaId)
 					.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
 
-			// Entidades gerenciadas por esta sessão: o dirty checking grava o CANCELADA no commit.
-			// Usa Reserva.cancelar() (só a transição da RN08): CONFIRMADA já iniciada também é cancelada.
 			List<Reserva> canceladas = reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
 			canceladas.forEach(Reserva::cancelar);
 
 			session.persist(new Bloqueio(inicio, fim, motivo, sala));
 			return canceladas;
 		});
-		// Só depois do commit: nunca registra nem notifica o que não foi gravado.
 		Eventos.registrar("Sala " + salaId + " bloqueada de " + inicio + " a " + fim + ": " + afetadas.size()
 				+ " reserva(s) cancelada(s), administrador " + usuario.getId() + ". Motivo: " + motivo);
 		notificarDonos(afetadas, motivo);
 		return afetadas;
 	}
 
-	/** Regras do pedido de bloqueio, na ordem: permissão → período → passado → motivo. */
+	public void excluir(Long bloqueioId, Usuario usuario) {
+		exigirAdministrador(usuario);
+		Transacao.executarSemRetorno(session -> {
+
+			Bloqueio bloqueio = bloqueioDAO.buscaPorId(session, bloqueioId)
+					.orElseThrow(() -> new NaoEncontradoException("Bloqueio não existe."));
+
+			if (bloqueio.getFimUtc().isBefore(clock.instant())) {
+				throw new RegraNegocioException("O bloqueio já terminou.");
+			}
+
+			session.delete(bloqueio);
+		});
+		Eventos.registrar("Bloqueio " + bloqueioId + " excluido.");
+	}
+
 	private void validar(Instant inicio, Instant fim, String motivo, Usuario usuario) {
 		exigirAdministrador(usuario);
 

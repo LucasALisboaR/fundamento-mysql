@@ -20,7 +20,7 @@ import br.com.reserva.usuario.Usuario;
 
 class SalaServiceTest extends ReservaIntegracaoBase {
 
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(clock);
 
 	private Usuario admin;
 	private Sala salaHelper;

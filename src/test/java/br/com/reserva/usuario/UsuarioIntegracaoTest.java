@@ -1,0 +1,202 @@
+package br.com.reserva.usuario;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.hibernate.Session;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+
+import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.ReservaIntegracaoBase;
+
+class UsuarioIntegracaoTest extends ReservaIntegracaoBase {
+
+	private final UsuarioService usuarioService = new UsuarioService();
+
+	private Usuario admin;
+
+	@BeforeEach
+	void criarAdmin() {
+		admin = gravarUsuario("Admin", Perfil.ADMINISTRADOR);
+	}
+
+	private Usuario usuarioNoBanco(Long id) {
+		try (Session session = sessionFactory().openSession()) {
+			return session.find(Usuario.class, id);
+		}
+	}
+
+	private long contarUsuarios() {
+		try (Session session = sessionFactory().openSession()) {
+			return session.createQuery("select count(u) from Usuario u", Long.class).getSingleResult();
+		}
+	}
+
+	private void assertRecusa(String mensagem, Executable acao) {
+		RegraNegocioException e = assertThrows(RegraNegocioException.class, acao);
+		assertEquals(mensagem, e.getMessage());
+	}
+
+	@Test
+	void adminCriaUsuarioSemEspacosNasPontas() {
+		Usuario criado = usuarioService.criar("  Maria Souza ", Perfil.COLABORADOR, admin.getId());
+
+		Usuario noBanco = usuarioNoBanco(criado.getId());
+		assertEquals("Maria Souza", noBanco.getNome());
+		assertEquals(Perfil.COLABORADOR, noBanco.getPerfil());
+	}
+
+	@Test
+	void adminCriaOutroAdministrador() {
+		Usuario criado = usuarioService.criar("Carla", Perfil.ADMINISTRADOR, admin.getId());
+
+		assertEquals(Perfil.ADMINISTRADOR, usuarioNoBanco(criado.getId()).getPerfil());
+	}
+
+	@Test
+	void colaboradorNaoCria() {
+		long antes = contarUsuarios();
+
+		assertRecusa("Esta operação não é permitida.",
+				() -> usuarioService.criar("Maria", Perfil.COLABORADOR, usuario.getId()));
+
+		assertEquals(antes, contarUsuarios());
+	}
+
+	@Test
+	void criarComLogadoInexistenteRecusa() {
+		long antes = contarUsuarios();
+
+		assertRecusa("Usuário não encontrado.", () -> usuarioService.criar("Maria", Perfil.COLABORADOR, 999_999L));
+
+		assertEquals(antes, contarUsuarios());
+	}
+
+	@Test
+	void criarComNomeNuloRecusa() {
+		long antes = contarUsuarios();
+
+		assertRecusa("O nome não pode ser vazio.",
+				() -> usuarioService.criar(null, Perfil.COLABORADOR, admin.getId()));
+
+		assertEquals(antes, contarUsuarios());
+	}
+
+	@Test
+	void criarComNomeEmBrancoRecusa() {
+		long antes = contarUsuarios();
+
+		assertRecusa("O nome não pode ser vazio.",
+				() -> usuarioService.criar("   ", Perfil.COLABORADOR, admin.getId()));
+
+		assertEquals(antes, contarUsuarios());
+	}
+
+	@Test
+	void criarSemPerfilRecusa() {
+		long antes = contarUsuarios();
+
+		assertRecusa("O perfil deve ser um perfil valido.", () -> usuarioService.criar("Maria", null, admin.getId()));
+
+		assertEquals(antes, contarUsuarios());
+	}
+
+	@Test
+	void usuarioTrocaOProprioNome() {
+		usuarioService.editar("  Lucas L. ", usuario.getId());
+
+		assertEquals("Lucas L.", usuarioNoBanco(usuario.getId()).getNome());
+	}
+
+	@Test
+	void trocarNomeParaVazioRecusaENadaMuda() {
+		assertRecusa("O nome não pode ser vazio.", () -> usuarioService.editar("", usuario.getId()));
+
+		assertEquals("Lucas Lisboa", usuarioNoBanco(usuario.getId()).getNome());
+	}
+
+	@Test
+	void trocarNomeDeUsuarioInexistenteRecusa() {
+		assertRecusa("Usuário não encontrado.", () -> usuarioService.editar("Novo", 999_999L));
+	}
+
+	@Test
+	void adminPromoveColaborador() {
+		usuarioService.editarPerfil(Perfil.ADMINISTRADOR, usuario.getId(), admin.getId());
+
+		assertEquals(Perfil.ADMINISTRADOR, usuarioNoBanco(usuario.getId()).getPerfil());
+	}
+
+	@Test
+	void adminRebaixaOutroAdministrador() {
+		Usuario outroAdmin = gravarUsuario("Carla", Perfil.ADMINISTRADOR);
+
+		usuarioService.editarPerfil(Perfil.COLABORADOR, outroAdmin.getId(), admin.getId());
+
+		assertEquals(Perfil.COLABORADOR, usuarioNoBanco(outroAdmin.getId()).getPerfil());
+	}
+
+	@Test
+	void colaboradorNaoAlteraPerfil() {
+		Usuario outro = gravarUsuario("Maria", Perfil.COLABORADOR);
+
+		assertRecusa("Esta operação não é permitida.",
+				() -> usuarioService.editarPerfil(Perfil.ADMINISTRADOR, outro.getId(), usuario.getId()));
+
+		assertEquals(Perfil.COLABORADOR, usuarioNoBanco(outro.getId()).getPerfil());
+	}
+
+	@Test
+	void colaboradorNaoSePromove() {
+		assertRecusa("Esta operação não é permitida.",
+				() -> usuarioService.editarPerfil(Perfil.ADMINISTRADOR, usuario.getId(), usuario.getId()));
+
+		assertEquals(Perfil.COLABORADOR, usuarioNoBanco(usuario.getId()).getPerfil());
+	}
+
+	@Test
+	void alterarParaOMesmoPerfilRecusa() {
+		assertRecusa("O perfil informado é o mesmo que o usuário já possui.",
+				() -> usuarioService.editarPerfil(Perfil.COLABORADOR, usuario.getId(), admin.getId()));
+	}
+
+	@Test
+	void alterarPerfilSemPerfilRecusa() {
+		assertRecusa("O perfil deve ser um perfil valido.",
+				() -> usuarioService.editarPerfil(null, usuario.getId(), admin.getId()));
+
+		assertEquals(Perfil.COLABORADOR, usuarioNoBanco(usuario.getId()).getPerfil());
+	}
+
+	@Test
+	void alterarPerfilDeUsuarioInexistenteRecusa() {
+		assertRecusa("Usuário não encontrado.",
+				() -> usuarioService.editarPerfil(Perfil.ADMINISTRADOR, 999_999L, admin.getId()));
+	}
+
+	@Test
+	void adminExcluiUsuarioSemReservas() {
+		Usuario maria = gravarUsuario("Maria", Perfil.COLABORADOR);
+
+		usuarioService.excluir(maria.getId(), admin.getId());
+
+		assertNull(usuarioNoBanco(maria.getId()));
+	}
+
+	@Test
+	void colaboradorNaoExclui() {
+		Usuario maria = gravarUsuario("Maria", Perfil.COLABORADOR);
+
+		assertRecusa("Esta operação não é permitida.", () -> usuarioService.excluir(maria.getId(), usuario.getId()));
+
+		assertEquals("Maria", usuarioNoBanco(maria.getId()).getNome());
+	}
+
+	@Test
+	void excluirUsuarioInexistenteRecusa() {
+		assertRecusa("Usuário não encontrado.", () -> usuarioService.excluir(999_999L, admin.getId()));
+	}
+}

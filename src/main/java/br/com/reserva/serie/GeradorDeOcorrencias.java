@@ -54,7 +54,6 @@ public class GeradorDeOcorrencias {
 
 	private static void adicionarSeASalaFunciona(List<Ocorrencia> ocorrencias, Sala sala, LocalDate dia,
 			LocalTime horaInicio, LocalTime horaFim) {
-		// Dias em que a sala não funciona são pulados em silêncio (RN11).
 		if (sala.funcionaEm(dia)) {
 			ocorrencias.add(new Ocorrencia(sala.instante(dia, horaInicio), sala.instante(dia, horaFim)));
 		}

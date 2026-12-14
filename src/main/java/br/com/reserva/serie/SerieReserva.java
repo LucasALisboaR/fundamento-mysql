@@ -32,18 +32,17 @@ public class SerieReserva extends BaseEntity {
 
 	@Column(name = "dias_semana", length = 60)
 	private String diasSemanaTexto;
-	
+
 	@Transient
 	private Set<DayOfWeek> diasSemana = new HashSet<>();
 
 	@Column(name = "data_fim", nullable = false)
 	private LocalDate dataFim;
-	
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "usuario_id", nullable = false)
 	private Usuario usuario;
-	
-	
+
 	public SerieReserva() {
 	}
 
@@ -56,18 +55,16 @@ public class SerieReserva extends BaseEntity {
 	@PostLoad
 	private void depoisDeLer() {
 		diasSemana.clear();
-	    if (diasSemanaTexto != null && !diasSemanaTexto.isEmpty()) {
-	        for (String nome : diasSemanaTexto.split(",")) {
-	        	diasSemana.add(DayOfWeek.valueOf(nome));
-	        }
-	    }
+		if (diasSemanaTexto != null && !diasSemanaTexto.isEmpty()) {
+			for (String nome : diasSemanaTexto.split(",")) {
+				diasSemana.add(DayOfWeek.valueOf(nome));
+			}
+		}
 	}
-	
+
 	@PrePersist
 	private void atualizarTexto() {
-		diasSemanaTexto = diasSemana.stream()
-	            .map(DayOfWeek::name)
-	            .collect(Collectors.joining(","));
+		diasSemanaTexto = diasSemana.stream().map(DayOfWeek::name).collect(Collectors.joining(","));
 	}
 
 	public TipoRecorrencia getTipo() {
@@ -107,6 +104,5 @@ public class SerieReserva extends BaseEntity {
 	public void setUsuario(Usuario usuario) {
 		this.usuario = usuario;
 	}
-	
 
 }

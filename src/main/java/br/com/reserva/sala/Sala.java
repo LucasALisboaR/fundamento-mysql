@@ -29,6 +29,7 @@ import br.com.reserva.comum.Intervalo;
 import br.com.reserva.comum.LocalTimeConverter;
 import br.com.reserva.comum.ZoneIdConverter;
 import br.com.reserva.recurso.Recurso;
+import br.com.reserva.reserva.Reserva;
 
 @Entity
 @Table(name = "sala")
@@ -44,7 +45,8 @@ public class Sala extends BaseEntity {
 	@Convert(converter = ZoneIdConverter.class)
 	private ZoneId fuso;
 
-	// Horário LOCAL da sala: gravado sem conversão de fuso (ver LocalTimeConverter).
+	// Horário LOCAL da sala: gravado sem conversão de fuso (ver
+	// LocalTimeConverter).
 	// columnDefinition = "TIME" mantém o hbm2ddl.auto=validate aceitando a coluna.
 	@Column(name = "hora_abertura", nullable = false, columnDefinition = "TIME")
 	@Convert(converter = LocalTimeConverter.class)
@@ -54,10 +56,9 @@ public class Sala extends BaseEntity {
 	@Convert(converter = LocalTimeConverter.class)
 	private LocalTime fechamento;
 
-	
 	@Column(name = "dias_funcionamento", nullable = false, length = 60)
 	private String diasFuncionamentoTexto;
-	
+
 	@Transient
 	private Set<DayOfWeek> diasFuncionamento = new HashSet<>();
 
@@ -65,7 +66,8 @@ public class Sala extends BaseEntity {
 	@JoinTable(name = "sala_recurso", joinColumns = @JoinColumn(name = "sala_id"), inverseJoinColumns = @JoinColumn(name = "recurso_id"))
 	private Set<Recurso> recursos = new HashSet<>();
 
-	public Sala() {	}
+	public Sala() {
+	}
 
 	public Sala(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento) {
 		this.nome = nome;
@@ -77,24 +79,19 @@ public class Sala extends BaseEntity {
 
 	@PostLoad
 	private void depoisDeLer() {
-	    diasFuncionamento.clear();
-	    if (diasFuncionamentoTexto != null && !diasFuncionamentoTexto.isEmpty()) {
-	        for (String nome : diasFuncionamentoTexto.split(",")) {
-	            diasFuncionamento.add(DayOfWeek.valueOf(nome));
-	        }
-	    }
+		diasFuncionamento.clear();
+		if (diasFuncionamentoTexto != null && !diasFuncionamentoTexto.isEmpty()) {
+			for (String nome : diasFuncionamentoTexto.split(",")) {
+				diasFuncionamento.add(DayOfWeek.valueOf(nome));
+			}
+		}
 	}
-	
+
 	@PrePersist
 	private void atualizarTexto() {
-		diasFuncionamentoTexto = diasFuncionamento.stream()
-	            .map(DayOfWeek::name)
-	            .collect(Collectors.joining(","));
+		diasFuncionamentoTexto = diasFuncionamento.stream().map(DayOfWeek::name).collect(Collectors.joining(","));
 	}
 
-	// ---- Fuso da sala: TODA conversão entre horário local e instante UTC passa por aqui ----
-
-	/** Dia + hora no relógio da sala → instante UTC. */
 	public Instant instante(LocalDate dia, LocalTime hora) {
 		return dia.atTime(hora).atZone(fuso).toInstant();
 	}
@@ -103,17 +100,14 @@ public class Sala extends BaseEntity {
 		return new Intervalo(instante(dia, inicio), instante(dia, fim));
 	}
 
-	/** Meia-noite do dia no fuso da sala (o "dia" não é contado em UTC). */
 	public Instant inicioDoDia(LocalDate dia) {
 		return dia.atStartOfDay(fuso).toInstant();
 	}
 
-	/** O dia inteiro [00:00, 00:00 do dia seguinte) no fuso da sala. */
 	public Intervalo dia(LocalDate dia) {
 		return new Intervalo(inicioDoDia(dia), inicioDoDia(dia.plusDays(1)));
 	}
 
-	/** Instante UTC → data e hora no relógio da sala. */
 	public ZonedDateTime local(Instant instante) {
 		return instante.atZone(fuso);
 	}
@@ -174,12 +168,16 @@ public class Sala extends BaseEntity {
 		this.diasFuncionamento.add(dia);
 		atualizarTexto();
 	}
-	
+
 	public void removeDiaFuncionamento(DayOfWeek dia) {
 		this.diasFuncionamento.remove(dia);
 		atualizarTexto();
 	}
 	
+	public void limpaDiasDeFuncionamento() {
+		this.diasFuncionamento.clear();
+	}
+
 	public Set<Recurso> getRecursos() {
 		return Collections.unmodifiableSet(recursos);
 	}
@@ -187,13 +185,23 @@ public class Sala extends BaseEntity {
 	public void addRecurso(Recurso recurso) {
 		this.recursos.add(recurso);
 	}
-	
+
 	public void removeRecurso(Recurso recurso) {
 		this.recursos.remove(recurso);
 	}
-	
+
 	public void zeraRecursos() {
 		this.recursos.clear();
+	}
+	
+	public boolean comporta(Reserva reserva) {
+	    ZonedDateTime inicio = local(reserva.getInicioUtc());
+	    ZonedDateTime fim = local(reserva.getFimUtc());
+	    return funcionaEm(inicio.toLocalDate())
+				&& !inicio.toLocalTime().isBefore(
+						abertura)
+	            && !fim.toLocalTime().isAfter(fechamento)
+	            && reserva.getParticipantes() <= capacidade;
 	}
 
 }

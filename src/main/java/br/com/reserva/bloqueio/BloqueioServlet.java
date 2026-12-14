@@ -21,18 +21,13 @@ import br.com.reserva.reserva.Reserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaService;
 
-/*
- * RN14. acao=previa mostra as reservas afetadas (só leitura); acao=confirmar
- * bloqueia e volta para a agenda da sala. Início e fim chegam como
- * datetime-local e são lidos no fuso da sala pelo BloqueioService.
- */
 @WebServlet("/admin/bloqueios")
 public class BloqueioServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
 	private final BloqueioService bloqueioService = new BloqueioService(Clock.systemUTC());
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(Clock.systemUTC());
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -42,6 +37,10 @@ public class BloqueioServlet extends HttpServlet {
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		if ("excluir".equals(req.getParameter("acao"))) {
+			excluir(req, resp);
+			return;
+		}
 		try {
 			PedidoDeBloqueio pedido = lerPedido(req);
 			if ("confirmar".equals(req.getParameter("acao"))) {
@@ -53,6 +52,17 @@ public class BloqueioServlet extends HttpServlet {
 			Mensagens.erroNaPagina(req, e);
 			mostrarFormulario(req, resp);
 		}
+	}
+
+	private void excluir(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		try {
+			bloqueioService.excluir(Parametros.id(req.getParameter("bloqueioId"), "Bloqueio não existe."),
+					UsuarioLogado.de(req));
+			Mensagens.sucesso(req, "Bloqueio excluído. O horário está livre para novas reservas.");
+		} catch (RegraNegocioException e) {
+			Mensagens.erro(req, e);
+		}
+		resp.sendRedirect(Navegacao.agendaDoFormulario(req));
 	}
 
 	private void mostrarPrevia(HttpServletRequest req, HttpServletResponse resp, PedidoDeBloqueio pedido)

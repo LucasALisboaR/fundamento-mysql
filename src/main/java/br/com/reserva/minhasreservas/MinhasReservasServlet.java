@@ -41,8 +41,8 @@ public class MinhasReservasServlet extends HttpServlet {
 			switch (String.valueOf(req.getParameter("acao"))) {
 			case "cancelar" -> {
 				List<Reserva> canceladas = minhasReservas.cancelar(reservaId, lerEscopo(req), usuario);
-				Mensagens.sucesso(req, canceladas.size() == 1 ? "Reserva cancelada."
-						: canceladas.size() + " reservas canceladas.");
+				Mensagens.sucesso(req,
+						canceladas.size() == 1 ? "Reserva cancelada." : canceladas.size() + " reservas canceladas.");
 			}
 			case "checkin" -> {
 				minhasReservas.fazerCheckin(reservaId, usuario);
@@ -56,7 +56,6 @@ public class MinhasReservasServlet extends HttpServlet {
 		resp.sendRedirect(req.getContextPath() + "/minhas-reservas");
 	}
 
-	/** Escopo da RN13; sem escolha = só esta. */
 	static EscopoDaSerie lerEscopo(HttpServletRequest req) {
 		String texto = req.getParameter("escopo");
 		if (Parametros.vazio(texto)) {

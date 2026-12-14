@@ -9,7 +9,6 @@ import org.hibernate.Session;
 
 public class SalaDAO {
 
-	/** Trava a linha da sala (PESSIMISTIC_WRITE): ponto de fila para criar/editar reservas nela. */
 	public Optional<Sala> buscaUmETravaSala(Session session, Long id) {
 		return Optional.ofNullable(session.find(Sala.class, id, LockModeType.PESSIMISTIC_WRITE));
 	}

@@ -16,7 +16,6 @@ import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.recurso.RecursoService;
 
-/* Busca de salas (RN07). Só leitura: forward, sem PRG. */
 @WebServlet("/busca")
 public class BuscaServlet extends HttpServlet {
 
@@ -36,12 +35,14 @@ public class BuscaServlet extends HttpServlet {
 
 		if (req.getParameter("buscar") != null) {
 			try {
-				req.setAttribute("resultado", buscaService.buscaSalas(
-						Parametros.ids(req.getParameterValues("recursoId"), "Recurso inválido."),
-						Parametros.inteiroOpcional(req.getParameter("capacidade"), "Número de pessoas inválido."),
-						Parametros.dataOpcional(req.getParameter("data")),
-						Parametros.horaOpcional(req.getParameter("inicio")),
-						Parametros.horaOpcional(req.getParameter("fim"))));
+				req.setAttribute("resultado",
+						buscaService.buscaSalas(
+								Parametros.ids(req.getParameterValues("recursoId"), "Recurso inválido."),
+								Parametros.inteiroOpcional(req.getParameter("capacidade"),
+										"Número de pessoas inválido."),
+								Parametros.dataOpcional(req.getParameter("data")),
+								Parametros.horaOpcional(req.getParameter("inicio")),
+								Parametros.horaOpcional(req.getParameter("fim"))));
 			} catch (RegraNegocioException e) {
 				Mensagens.erroNaPagina(req, e);
 			}

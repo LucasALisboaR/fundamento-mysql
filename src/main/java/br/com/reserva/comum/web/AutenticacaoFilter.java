@@ -20,7 +20,6 @@ public class AutenticacaoFilter extends HttpFilter {
 		req.setCharacterEncoding("UTF-8");
 
 		String caminho = req.getServletPath();
-		// /health é público: quem monitora a aplicação não faz login.
 		boolean publico = caminho.equals("/entrar") || caminho.equals("/health") || caminho.startsWith("/static/");
 
 		if (publico || UsuarioLogado.de(req) != null) {

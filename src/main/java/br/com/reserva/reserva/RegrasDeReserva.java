@@ -9,13 +9,6 @@ import java.time.ZonedDateTime;
 import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.sala.Sala;
 
-/*
- * Regras RN03–RN06 de UMA reserva, sem banco: horário em múltiplos de 15,
- * duração, passado/antecedência, funcionamento da sala (no fuso dela) e
- * capacidade. Usada ao reservar, editar, montar séries e buscar salas.
- *
- * Lança RegraNegocioException com a mensagem da primeira regra quebrada.
- */
 public class RegrasDeReserva {
 	private static final Duration ANTECEDENCIA_MAXIMA = Duration.ofDays(60);
 	private static final Duration DURACAO_MINIMA = Duration.ofMinutes(15);

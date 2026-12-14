@@ -24,7 +24,7 @@ class AgendaIntegracaoTest extends ReservaIntegracaoBase {
 	private static final LocalDate DIA_8 = LocalDate.of(2026, 12, 8);
 
 	private final AgendaService agenda = new AgendaService(clock);
-	private final SalaService salas = new SalaService();
+	private final SalaService salas = new SalaService(clock);
 	private final UsuarioService usuarios = new UsuarioService();
 
 	private List<Long> idsDasReservasDoDia8() {

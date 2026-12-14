@@ -1,6 +1,7 @@
 package br.com.reserva.sala;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -29,11 +30,10 @@ public class SalaServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
 	private static final List<String> FUSOS = List.of("America/Sao_Paulo", "America/Manaus", "America/Cuiaba",
-			"America/Porto_Velho", "America/Rio_Branco", "America/Noronha", "America/New_York", "Europe/Lisbon",
-			"UTC");
+			"America/Porto_Velho", "America/Rio_Branco", "America/Noronha", "America/New_York", "Europe/Lisbon", "UTC");
 
 	private final RecursoService recursoService = new RecursoService();
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(Clock.systemUTC());
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -47,8 +47,9 @@ public class SalaServlet extends HttpServlet {
 		try {
 			if ("recursos".equals(acao)) {
 				Long salaId = Parametros.id(req.getParameter("salaId"), "A sala não existe.");
-				salaService.definirRecursos(salaId, Parametros.ids(req.getParameterValues("recursoId"),
-						"Recurso não encontrado."), UsuarioLogado.de(req));
+				salaService.definirRecursos(salaId,
+						Parametros.ids(req.getParameterValues("recursoId"), "Recurso não encontrado."),
+						UsuarioLogado.de(req));
 				Mensagens.sucesso(req, "Recursos da sala atualizados.");
 			} else {
 				Sala sala = salaService.criar(req.getParameter("nome"),

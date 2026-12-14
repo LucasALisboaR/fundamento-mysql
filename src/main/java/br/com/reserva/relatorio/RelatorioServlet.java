@@ -32,8 +32,9 @@ public class RelatorioServlet extends HttpServlet {
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		LocalDate hoje = LocalDate.now(clock.withZone(FUSO_PADRAO)); // tela sem sala: fuso padrão
-		String de = Parametros.vazio(req.getParameter("de")) ? hoje.withDayOfMonth(1).toString() : req.getParameter("de");
+		LocalDate hoje = LocalDate.now(clock.withZone(FUSO_PADRAO));
+		String de = Parametros.vazio(req.getParameter("de")) ? hoje.withDayOfMonth(1).toString()
+				: req.getParameter("de");
 		String ate = Parametros.vazio(req.getParameter("ate")) ? hoje.toString() : req.getParameter("ate");
 		req.setAttribute("de", de);
 		req.setAttribute("ate", ate);
@@ -41,7 +42,8 @@ public class RelatorioServlet extends HttpServlet {
 		try {
 			List<ResumoDaSala> resumos = relatorioService.resumirSalas(Parametros.dataOpcional(de),
 					Parametros.dataOpcional(ate), UsuarioLogado.de(req));
-			req.setAttribute("linhas", resumos.stream().map(r -> paraLinha(r.sala().getId(), r.sala().getNome(), r)).toList());
+			req.setAttribute("linhas",
+					resumos.stream().map(r -> paraLinha(r.sala().getId(), r.sala().getNome(), r)).toList());
 			req.setAttribute("total", paraLinha(null, "Todas as salas", somar(resumos)));
 		} catch (RegraNegocioException e) {
 			Mensagens.erroNaPagina(req, e);

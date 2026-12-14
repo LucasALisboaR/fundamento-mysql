@@ -23,13 +23,8 @@ import br.com.reserva.usuario.Usuario;
 @Table(name = "reserva")
 public class Reserva extends BaseEntity {
 
-	/*
-	 * RN09: o check-in vale do início até o fim do minuto 15 (reserva às 10:00 aceita até 10:15:59).
-	 * A mesma constante decide o botão na tela e o job que marca NAO_COMPARECEU
-	 * (inicio + LIMITE_CHECKIN <= agora), sem sobreposição nem buraco entre as regras.
-	 */
 	public static final Duration LIMITE_CHECKIN = Duration.ofMinutes(16);
-	
+
 	@Column(nullable = false, length = 120)
 	private String titulo;
 
@@ -77,18 +72,14 @@ public class Reserva extends BaseEntity {
 		this.serie = serie;
 	}
 
-	// ---- Regras da própria reserva (sem banco) ----
-
 	public Intervalo intervalo() {
 		return new Intervalo(inicioUtc, fimUtc);
 	}
 
 	public boolean ehDe(Usuario outro) {
-		// Chama no 'outro' (entidade comum): 'usuario' pode ser proxy LAZY e não deve ser carregado.
 		return outro != null && outro.mesmoQue(usuario);
 	}
 
-	/** Cancelar: o dono ou um administrador. Check-in e edição são só do dono ({@link #ehDe}). */
 	public boolean podeSerGerenciadaPor(Usuario outro) {
 		return ehDe(outro) || outro.ehAdministrador();
 	}
@@ -97,7 +88,6 @@ public class Reserva extends BaseEntity {
 		return !inicioUtc.isAfter(agora);
 	}
 
-	/** RN09: janela [inicio, inicio + LIMITE_CHECKIN). */
 	public boolean dentroDaJanelaDeCheckin(Instant agora) {
 		return !agora.isBefore(inicioUtc) && agora.isBefore(inicioUtc.plus(LIMITE_CHECKIN));
 	}
@@ -106,7 +96,6 @@ public class Reserva extends BaseEntity {
 		return status == StatusReserva.CONFIRMADA && dentroDaJanelaDeCheckin(agora);
 	}
 
-	/** Edição e cancelamento: só CONFIRMADA que ainda não começou (RN10). */
 	public boolean podeSerAlterada(Instant agora) {
 		return status == StatusReserva.CONFIRMADA && !jaComecou(agora);
 	}
@@ -115,7 +104,6 @@ public class Reserva extends BaseEntity {
 		return podeSerAlterada(agora) && podeSerGerenciadaPor(outro);
 	}
 
-	/** RN08: CONFIRMADA → CANCELADA. Permissão e horário são checados por quem chama. */
 	public void cancelar() {
 		if (!status.podeIrPara(StatusReserva.CANCELADA)) {
 			throw new RegraNegocioException("A reserva não pode ser cancelada.");
@@ -123,7 +111,6 @@ public class Reserva extends BaseEntity {
 		status = StatusReserva.CANCELADA;
 	}
 
-	/** RN08/RN09: CONFIRMADA → EM_USO, registrando o momento do check-in. */
 	public void registrarCheckin(Instant agora) {
 		if (!status.podeIrPara(StatusReserva.EM_USO)) {
 			throw new RegraNegocioException("A reserva não pode ser considerada em uso.");

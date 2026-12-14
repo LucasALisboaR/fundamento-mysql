@@ -60,7 +60,8 @@ public class MontadorDaAgenda {
 
 	public List<String> horariosDeInicio(Sala sala, LocalDate dia) {
 		LocalTime primeiro = primeiroInicioPossivel(sala, dia);
-		return primeiro == null ? List.of() : Formatos.horariosDe15Em15(primeiro, sala.getFechamento().minus(INTERVALO));
+		return primeiro == null ? List.of()
+				: Formatos.horariosDe15Em15(primeiro, sala.getFechamento().minus(INTERVALO));
 	}
 
 	public List<String> horariosDeFim(Sala sala, LocalDate dia) {
@@ -102,23 +103,26 @@ public class MontadorDaAgenda {
 			double topo = percentual(sala, inicio);
 
 			lista.add(new ReservaNaAgenda(r.getId(), r.getTitulo(), r.getUsuario().getNome(), r.getParticipantes(),
-					Formatos.HORA.format(inicio) + " – " + Formatos.HORA.format(fim), r.getStatus().name().toLowerCase(),
-					r.getStatus().getDescricao(), r.getStatus().ocupaHorario(), topo, percentual(sala, fim) - topo,
-					minha, r.podeSerCanceladaPor(usuario, agora), minha && r.aguardandoCheckin(agora)));
+					Formatos.HORA.format(inicio) + " – " + Formatos.HORA.format(fim),
+					r.getStatus().name().toLowerCase(), r.getStatus().getDescricao(), r.getStatus().ocupaHorario(),
+					topo, percentual(sala, fim) - topo, minha, r.podeSerCanceladaPor(usuario, agora),
+					minha && r.aguardandoCheckin(agora)));
 		}
 		return lista;
 	}
 
 	public List<BloqueioNaAgenda> bloqueios(Sala sala, LocalDate dia, List<Bloqueio> bloqueiosDoDia) {
 		List<BloqueioNaAgenda> lista = new ArrayList<>();
+		Instant agora = clock.instant();
 		for (Bloqueio b : bloqueiosDoDia) {
 			ZonedDateTime inicioLocal = sala.local(b.getInicioUtc());
 			ZonedDateTime fimLocal = sala.local(b.getFimUtc());
 			LocalTime inicio = inicioLocal.toLocalDate().isBefore(dia) ? LocalTime.MIN : inicioLocal.toLocalTime();
 			LocalTime fim = fimLocal.toLocalDate().isAfter(dia) ? LocalTime.MAX : fimLocal.toLocalTime();
 			double topo = percentual(sala, inicio);
-			lista.add(new BloqueioNaAgenda(b.getMotivo(), Formatos.HORA.format(inicio) + " – " + Formatos.HORA.format(fim), topo,
-					percentual(sala, fim) - topo));
+			lista.add(new BloqueioNaAgenda(b.getId(), b.getMotivo(),
+					Formatos.HORA.format(inicio) + " – " + Formatos.HORA.format(fim), topo,
+					percentual(sala, fim) - topo, b.getFimUtc().isAfter(agora)));
 		}
 		return lista;
 	}

@@ -178,6 +178,34 @@
 				</section>
 			</c:if>
 
+			<c:if test="${sessionScope.usuarioLogado.perfil == 'ADMINISTRADOR' and not empty bloqueios}">
+				<section class="cartao">
+					<h2>Bloqueios do dia</h2>
+					<ul class="lista-reservas">
+						<c:forEach var="b" items="${bloqueios}">
+							<li class="item-reserva">
+								<div class="item-topo">
+									<strong><c:out value="${b.motivo()}" /></strong>
+									<span class="tag tag-bloqueio">Bloqueio</span>
+								</div>
+								<p class="suave">${b.horario()}</p>
+								<c:if test="${b.podeExcluir()}">
+									<div class="item-acoes">
+										<form method="post" action="${raiz}/admin/bloqueios" data-confirmar="Excluir o bloqueio &quot;${fn:escapeXml(b.motivo())}&quot;? As reservas que ele cancelou continuam canceladas.">
+											<input type="hidden" name="acao" value="excluir">
+											<input type="hidden" name="bloqueioId" value="${b.id()}">
+											<input type="hidden" name="salaId" value="${sala.id}">
+											<input type="hidden" name="data" value="${dia}">
+											<button type="submit" class="botao botao-perigo-contorno botao-pequeno">Excluir bloqueio</button>
+										</form>
+									</div>
+								</c:if>
+							</li>
+						</c:forEach>
+					</ul>
+				</section>
+			</c:if>
+
 			<section class="cartao">
 				<h2>Reservas do dia</h2>
 				<c:if test="${empty reservas}">

@@ -39,13 +39,12 @@ public class Usuario extends BaseEntity {
 		return perfil == Perfil.ADMINISTRADOR;
 	}
 
-	/*
-	 * Mesmo usuário, comparando pelo id: a sessão HTTP guarda uma cópia, não a
-	 * entidade gerenciada. Usa getId() do outro porque ele pode ser um proxy LAZY
-	 * do Hibernate, que responde o id sem ir ao banco.
-	 */
 	public boolean mesmoQue(Usuario outro) {
 		return outro != null && getId() != null && getId().equals(outro.getId());
+	}
+	
+	public boolean mesmoQuePorId(Long outroId) {
+		return outroId != null && getId() != null && getId().equals(outroId);
 	}
 
 	public Perfil getPerfil() {

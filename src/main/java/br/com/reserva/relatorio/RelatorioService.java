@@ -35,7 +35,6 @@ public class RelatorioService {
 		return Transacao.ler(session -> {
 			List<ResumoDaSala> resumos = new ArrayList<>();
 			for (Sala sala : salaDAO.listarTodas(session)) {
-				// [de 00:00, ate + 1 00:00) no fuso da sala, filtrado pelo início da reserva.
 				Instant inicio = sala.inicioDoDia(de);
 				Instant fim = sala.inicioDoDia(ate.plusDays(1));
 

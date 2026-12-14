@@ -13,12 +13,6 @@ import javax.servlet.annotation.WebListener;
 
 import br.com.reserva.comum.log.ContextoDeLog;
 
-/*
- * Job da RN09: a cada 1 minuto marca NAO_COMPARECEU / CONCLUIDA.
- * Uma thread só; scheduleWithFixedDelay espera uma execução terminar antes de
- * contar o próximo minuto. O try/catch impede que um erro mate o agendamento
- * (no ScheduledExecutorService, uma exceção cancela as execuções seguintes).
- */
 @WebListener
 public class CicloDeVidaListener implements ServletContextListener {
 

@@ -93,9 +93,8 @@ public class SerieService {
 			return new Criada(serieReserva.getId(), resultadoDaSerie);
 		});
 		Eventos.registrar("Série " + criada.serieId() + " (" + pedido.tipo() + ") criada na sala " + pedido.salaId()
-				+ ": " + criada.resultado().livres().size() + " reserva(s), "
-				+ criada.resultado().conflitantes().size() + " conflitante(s) não criada(s), usuário "
-				+ usuario.getId() + ".");
+				+ ": " + criada.resultado().livres().size() + " reserva(s), " + criada.resultado().conflitantes().size()
+				+ " conflitante(s) não criada(s), usuário " + usuario.getId() + ".");
 		return criada.resultado();
 	}
 
@@ -121,8 +120,8 @@ public class SerieService {
 
 			Instant agora = clock.instant();
 			Instant aPartirDe = escopo == EscopoDaSerie.TODAS ? agora : reserva.getInicioUtc();
-			List<Reserva> alvo = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session,
-					reserva.getSerie().getId(), aPartirDe, agora);
+			List<Reserva> alvo = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session, reserva.getSerie().getId(),
+					aPartirDe, agora);
 
 			boolean escolhidaCancelavel = alvo.stream().anyMatch(c -> c.getId().equals(reservaId));
 			if (!escolhidaCancelavel) {
@@ -163,8 +162,8 @@ public class SerieService {
 			Instant agora = clock.instant();
 			Instant aPartirDe = escopo == EscopoDaSerie.TODAS ? agora : reserva.getInicioUtc();
 
-			List<Reserva> alvo = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session,
-					reserva.getSerie().getId(), aPartirDe, agora);
+			List<Reserva> alvo = reservaDAO.buscarFuturasConfirmadasDaSerieETrava(session, reserva.getSerie().getId(),
+					aPartirDe, agora);
 
 			if (escopo == EscopoDaSerie.SO_ESTA) {
 				alvo = alvo.stream().filter(r -> r.getId().equals(reservaId)).toList();
@@ -185,14 +184,12 @@ public class SerieService {
 			List<OcorrenciaConflitante> conflitantes = new ArrayList<>();
 
 			for (Reserva r : alvo) {
-				// O dia é lido no fuso da sala ANTIGA; a hora nova é montada no fuso da sala de destino.
 				ZonedDateTime inicioLocal = r.getSala().local(r.getInicioUtc());
 				ZonedDateTime fimLocal = r.getSala().local(r.getFimUtc());
 				LocalDate dia = inicioLocal.toLocalDate();
 				LocalTime horaInicio = novaHoraInicio != null ? novaHoraInicio : inicioLocal.toLocalTime();
 				LocalTime horaFim = novaHoraFim != null ? novaHoraFim : fimLocal.toLocalTime();
 
-				// Antes dos set: senão o auto-flush da próxima query manda um UPDATE que viola o CHECK.
 				if (!horaFim.isAfter(horaInicio)) {
 					throw new RegraNegocioException("O horário final deve ser depois do horário inicial.");
 				}
@@ -213,15 +210,14 @@ public class SerieService {
 				}
 			}
 
-			// Tudo ou nada: com qualquer conflito, desfaz e devolve a lista para a tela.
 			if (!conflitantes.isEmpty()) {
 				session.getTransaction().setRollbackOnly();
 			}
 			return new PreviaDaSerie(livres, conflitantes);
 		});
 		Eventos.registrar(resultado.conflitantes().isEmpty()
-				? resultado.livres().size() + " reserva(s) da série alterada(s) a partir da reserva " + reservaId
-						+ " (" + escopo + ")."
+				? resultado.livres().size() + " reserva(s) da série alterada(s) a partir da reserva " + reservaId + " ("
+						+ escopo + ")."
 				: "Alteração da série da reserva " + reservaId + " desfeita: " + resultado.conflitantes().size()
 						+ " ocorrência(s) em conflito.");
 		return resultado;
@@ -252,15 +248,14 @@ public class SerieService {
 		return new PreviaDaSerie(livres, conflitantes);
 	}
 
-	/** Motivo pelo qual a ocorrência não pode ser criada, ou null se está livre. */
 	private String motivoDoConflito(Session session, Reserva reserva) {
 		try {
 			regras.validar(reserva);
 		} catch (RegraNegocioException e) {
 			return e.getMessage();
 		}
-		return disponibilidade.impedimento(session, reserva)
-				.map(i -> i == Impedimento.BLOQUEIO ? "Sala bloqueada neste horário." : "Já existe reserva neste horário.")
+		return disponibilidade.impedimento(session, reserva).map(
+				i -> i == Impedimento.BLOQUEIO ? "Sala bloqueada neste horário." : "Já existe reserva neste horário.")
 				.orElse(null);
 	}
 

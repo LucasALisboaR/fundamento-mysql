@@ -1,4 +1,5 @@
 package br.com.reserva.agenda;
 
-public record BloqueioNaAgenda(String motivo, String horario, double topo, double altura) {
+public record BloqueioNaAgenda(Long id, String motivo, String horario, double topo, double altura,
+		boolean podeExcluir) {
 }

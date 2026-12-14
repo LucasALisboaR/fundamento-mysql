@@ -2,10 +2,15 @@ package br.com.reserva.bloqueio;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.hibernate.Session;
 
 public class BloqueioDAO {
+	public Optional<Bloqueio> buscaPorId(Session session, Long id) {
+		return Optional.ofNullable(session.find(Bloqueio.class, id));
+	}
+	
 	public boolean existeBloqueio(Session session, Long salaId, Instant inicio, Instant fim) {
 		String hql = "SELECT COUNT(b) FROM Bloqueio b " + "WHERE b.sala.id = :salaId " + "AND b.inicioUtc < :fim "
 				+ "AND b.fimUtc > :inicio ";

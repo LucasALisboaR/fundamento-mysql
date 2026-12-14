@@ -8,22 +8,8 @@ import java.util.logging.Logger;
 import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;
 
-/*
- * Liga o formato de log da aplicação (só java.util.logging, sem bibliotecas).
- *
- * Feito em código, e não num logging.properties, porque o ConsoleHandler do
- * JDK carrega o Formatter pelo class loader do sistema, que não enxerga as
- * classes da aplicação dentro do Tomcat.
- *
- * Declarado no web.xml (e não com @WebListener) para rodar ANTES do
- * CicloDeVidaListener: listeners do web.xml sobem primeiro, na ordem declarada.
- */
 public class ConfiguracaoDeLog implements ServletContextListener {
 
-	/*
-	 * Referências fortes: o LogManager guarda os Logger com referência fraca e,
-	 * se forem coletados, o nível e o handler configurados aqui se perdem.
-	 */
 	private static final Logger APLICACAO = Logger.getLogger("br.com.reserva");
 	private static final Logger CONSULTAS_LENTAS = Logger.getLogger("org.hibernate.SQL_SLOW");
 	private static final Logger HIBERNATE = Logger.getLogger("org.hibernate");
@@ -49,8 +35,6 @@ public class ConfiguracaoDeLog implements ServletContextListener {
 		console.setLevel(Level.ALL);
 
 		usarConsole(APLICACAO, Level.INFO);
-		// Hibernate 5.6 registra aqui as consultas acima de
-		// hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS (hibernate.cfg.xml).
 		usarConsole(CONSULTAS_LENTAS, Level.INFO);
 		HIBERNATE.setLevel(Level.WARNING);
 		C3P0.setLevel(Level.WARNING);

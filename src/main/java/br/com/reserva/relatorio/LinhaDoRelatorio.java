@@ -1,5 +1,5 @@
 package br.com.reserva.relatorio;
 
-public record LinhaDoRelatorio(Long salaId, String sala, long confirmadas, long emUso, long concluidas,
-		long canceladas, long naoCompareceu, long total, String taxaDeNaoComparecimento) {
+public record LinhaDoRelatorio(Long salaId, String sala, long confirmadas, long emUso, long concluidas, long canceladas,
+		long naoCompareceu, long total, String taxaDeNaoComparecimento) {
 }

@@ -74,7 +74,8 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 
 .topo-usuario { display: flex; align-items: center; gap: 10px; }
 .topo-usuario form { margin: 0; }
-.topo-nome { font-weight: 600; }
+.topo-nome { font-weight: 600; color: inherit; text-decoration: none; }
+.topo-nome:hover { text-decoration: underline; }
 
 .avatar {
 	display: grid;
@@ -531,3 +532,6 @@ code { background: var(--neutro-claro); padding: 1px 5px; border-radius: 4px; }
 	.item-ocorrencia { grid-template-columns: 1fr 1fr; }
 	.item-ocorrencia .tag { grid-column: 1 / -1; }
 }
+
+.usuario-linha { display: flex; align-items: center; gap: 10px; }
+.tag-bloqueio { background: #e4e7ec; color: #475467; }
