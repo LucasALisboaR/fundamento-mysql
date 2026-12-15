@@ -1,4 +1,4 @@
-package br.com.reserva.reserva;
+package br.com.reserva.reserva.listener;
 
 import java.time.Instant;
 

@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 import br.com.reserva.comum.Transacao;
-import br.com.reserva.reserva.EstadoDoJob;
+import br.com.reserva.reserva.listener.EstadoDoJob;
 
 public class VerificadorDeSaude {
 

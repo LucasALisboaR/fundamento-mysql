@@ -8,7 +8,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.reserva.EstadoDoJob;
+import br.com.reserva.reserva.listener.EstadoDoJob;
 
 @WebServlet("/health")
 public class SaudeServlet extends HttpServlet {

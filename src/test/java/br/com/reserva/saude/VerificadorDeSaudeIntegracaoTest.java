@@ -13,7 +13,7 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.IntegracaoMySqlTest;
-import br.com.reserva.reserva.EstadoDoJob;
+import br.com.reserva.reserva.listener.EstadoDoJob;
 
 class VerificadorDeSaudeIntegracaoTest extends IntegracaoMySqlTest {
 

@@ -1,10 +1,12 @@
-package br.com.reserva.reserva;
+package br.com.reserva.reserva.listener;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.reserva.Reserva;
+import br.com.reserva.reserva.StatusReserva;
 
 class CicloDeVidaIntegracaoTest extends ReservaIntegracaoBase {
 

@@ -1,4 +1,4 @@
-package br.com.reserva.reserva;
+package br.com.reserva.reserva.listener;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
@@ -22,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.IntegracaoMySqlTest;
+import br.com.reserva.reserva.Reserva;
+import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;

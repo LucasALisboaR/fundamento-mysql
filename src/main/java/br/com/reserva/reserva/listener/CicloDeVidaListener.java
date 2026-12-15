@@ -1,4 +1,4 @@
-package br.com.reserva.reserva;
+package br.com.reserva.reserva.listener;
 
 import java.time.Clock;
 import java.util.concurrent.Executors;
@@ -12,6 +12,7 @@ import javax.servlet.ServletContextListener;
 import javax.servlet.annotation.WebListener;
 
 import br.com.reserva.comum.log.ContextoDeLog;
+import br.com.reserva.reserva.ReservaService;
 
 @WebListener
 public class CicloDeVidaListener implements ServletContextListener {
