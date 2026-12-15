@@ -1,4 +1,4 @@
-package br.com.reserva.bloqueio;
+package br.com.reserva.bloqueio.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -11,6 +11,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import br.com.reserva.bloqueio.BloqueioService;
 import br.com.reserva.bloqueio.records.PedidoDeBloqueio;
 import br.com.reserva.bloqueio.records.ReservaAfetada;
 import br.com.reserva.bloqueio.records.ReservasAfetadas;

@@ -1,4 +1,4 @@
-package br.com.reserva.reserva;
+package br.com.reserva.reserva.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -13,6 +13,8 @@ import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Navegacao;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
+import br.com.reserva.reserva.ReservaService;
+import br.com.reserva.reserva.records.PedidoDeReserva;
 import br.com.reserva.usuario.Usuario;
 
 @WebServlet("/reservas")

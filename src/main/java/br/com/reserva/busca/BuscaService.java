@@ -10,14 +10,14 @@ import java.util.Set;
 
 import org.hibernate.Session;
 
-import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoDAO;
-import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.Disponibilidade;
 import br.com.reserva.reserva.RegrasDeReserva;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.Reserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 

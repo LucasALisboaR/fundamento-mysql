@@ -1,4 +1,4 @@
-package br.com.reserva.usuario;
+package br.com.reserva.usuario.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -12,6 +12,8 @@ import javax.servlet.http.HttpServletResponse;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.UsuarioLogado;
+import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.UsuarioService;
 
 @WebServlet("/meu-perfil")
 public class MeuPerfilServlet extends HttpServlet {

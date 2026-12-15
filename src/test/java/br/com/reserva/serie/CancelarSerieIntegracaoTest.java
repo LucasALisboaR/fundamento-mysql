@@ -13,16 +13,16 @@ import org.hibernate.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.serie.enums.EscopoDaSerie;
 import br.com.reserva.serie.enums.ModoDeCriacao;
 import br.com.reserva.serie.enums.TipoRecorrencia;
 import br.com.reserva.serie.records.PedidoDeSerie;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 class CancelarSerieIntegracaoTest extends ReservaIntegracaoBase {
 

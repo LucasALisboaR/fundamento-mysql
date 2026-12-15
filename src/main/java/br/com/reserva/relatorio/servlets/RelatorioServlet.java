@@ -1,4 +1,4 @@
-package br.com.reserva.relatorio;
+package br.com.reserva.relatorio.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -18,7 +18,10 @@ import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.relatorio.LinhaDoRelatorio;
+import br.com.reserva.relatorio.RelatorioService;
+import br.com.reserva.relatorio.ResumoDaSala;
+import br.com.reserva.reserva.enums.StatusReserva;
 
 @WebServlet("/admin/relatorios")
 public class RelatorioServlet extends HttpServlet {

@@ -15,8 +15,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.reserva.Reserva;
 
 /* Eventos de negócio vão para o logger br.com.reserva.eventos, só depois do commit. */

@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import br.com.reserva.comum.IntegracaoMySqlTest;
 import br.com.reserva.serie.SerieReserva;
 import br.com.reserva.serie.enums.TipoRecorrencia;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 /*
  * Prova que horários/datas LOCAIS (LocalTime, LocalDate) chegam ao banco

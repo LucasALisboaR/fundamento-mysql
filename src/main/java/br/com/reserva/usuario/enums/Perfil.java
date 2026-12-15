@@ -1,4 +1,4 @@
-package br.com.reserva.usuario;
+package br.com.reserva.usuario.enums;
 
 public enum Perfil {
 	COLABORADOR, ADMINISTRADOR

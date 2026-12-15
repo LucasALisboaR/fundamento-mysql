@@ -4,9 +4,9 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.excecoes.NaoEncontradoException;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.comum.Transacao;
 import br.com.reserva.minhasreservas.records.AlteracaoDeReserva;
 import br.com.reserva.minhasreservas.records.ResultadoDaAlteracao;
 import br.com.reserva.reserva.Reserva;

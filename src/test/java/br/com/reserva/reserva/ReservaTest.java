@@ -10,8 +10,9 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.usuario.Perfil;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 /* Regras da própria reserva (dono, janela de check-in, transições), sem banco. */
 class ReservaTest {

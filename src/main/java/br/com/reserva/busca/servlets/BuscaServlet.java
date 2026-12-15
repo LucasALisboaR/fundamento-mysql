@@ -1,4 +1,4 @@
-package br.com.reserva.busca;
+package br.com.reserva.busca.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -9,6 +9,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import br.com.reserva.busca.BuscaService;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.comum.web.Mensagens;

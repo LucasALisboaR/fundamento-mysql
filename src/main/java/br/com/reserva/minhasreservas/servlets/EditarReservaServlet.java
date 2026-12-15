@@ -1,4 +1,4 @@
-package br.com.reserva.minhasreservas;
+package br.com.reserva.minhasreservas.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -16,6 +16,8 @@ import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
+import br.com.reserva.minhasreservas.MinhasReservasService;
+import br.com.reserva.minhasreservas.MontadorDeMinhasReservas;
 import br.com.reserva.minhasreservas.records.AlteracaoDeReserva;
 import br.com.reserva.minhasreservas.records.ReservaEmEdicao;
 import br.com.reserva.minhasreservas.records.ResultadoDaAlteracao;

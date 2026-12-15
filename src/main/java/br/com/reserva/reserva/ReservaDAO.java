@@ -9,6 +9,8 @@ import javax.persistence.LockModeType;
 import org.hibernate.Session;
 import org.hibernate.query.Query;
 
+import br.com.reserva.reserva.enums.StatusReserva;
+
 public class ReservaDAO {
 
 	public Optional<Reserva> buscarPorId(Session session, Long id) {

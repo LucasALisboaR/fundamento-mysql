@@ -19,10 +19,10 @@ import br.com.reserva.bloqueio.BloqueioService;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaService;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 public abstract class ReservaIntegracaoBase extends IntegracaoMySqlTest {
 

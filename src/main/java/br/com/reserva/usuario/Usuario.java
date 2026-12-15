@@ -7,6 +7,7 @@ import javax.persistence.Enumerated;
 import javax.persistence.Table;
 
 import br.com.reserva.comum.BaseEntity;
+import br.com.reserva.usuario.enums.Perfil;
 
 @Entity
 @Table(name = "usuario")

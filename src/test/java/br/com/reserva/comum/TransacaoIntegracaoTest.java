@@ -8,8 +8,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 /*
  * A Transacao substituiu o try/commit/rollback copiado nos services.

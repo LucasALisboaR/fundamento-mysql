@@ -11,10 +11,10 @@ import java.util.List;
 
 import org.hibernate.Session;
 
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.excecoes.AcessoNegadoException;
 import br.com.reserva.comum.excecoes.NaoEncontradoException;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Disponibilidade;
 import br.com.reserva.reserva.Disponibilidade.Impedimento;
@@ -22,7 +22,7 @@ import br.com.reserva.reserva.RegrasDeReserva;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.reserva.ReservaService;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 import br.com.reserva.serie.enums.EscopoDaSerie;

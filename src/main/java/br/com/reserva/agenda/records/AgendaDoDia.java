@@ -1,4 +1,4 @@
-package br.com.reserva.agenda;
+package br.com.reserva.agenda.records;
 
 import java.time.LocalDate;
 import java.util.List;

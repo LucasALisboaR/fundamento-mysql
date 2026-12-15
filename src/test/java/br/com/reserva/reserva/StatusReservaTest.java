@@ -10,6 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import br.com.reserva.reserva.enums.StatusReserva;
+
 /*
  * Convenções de teste usadas no projeto:
  * - A classe de teste fica no MESMO pacote da classe testada, mas em src/test/java.

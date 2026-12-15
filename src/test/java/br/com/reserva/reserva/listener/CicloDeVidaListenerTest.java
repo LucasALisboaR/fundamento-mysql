@@ -23,10 +23,10 @@ import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.IntegracaoMySqlTest;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 class CicloDeVidaListenerTest extends IntegracaoMySqlTest {
 	private final Logger loggerDoListener = Logger.getLogger(CicloDeVidaListener.class.getName());

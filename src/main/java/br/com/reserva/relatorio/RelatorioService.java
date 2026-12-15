@@ -7,11 +7,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.excecoes.AcessoNegadoException;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.comum.Transacao;
 import br.com.reserva.reserva.ReservaDAO;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 import br.com.reserva.usuario.Usuario;

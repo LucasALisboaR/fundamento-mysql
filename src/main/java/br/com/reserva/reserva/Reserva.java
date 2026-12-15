@@ -15,6 +15,7 @@ import javax.persistence.Table;
 import br.com.reserva.comum.BaseEntity;
 import br.com.reserva.comum.Intervalo;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.serie.SerieReserva;
 import br.com.reserva.usuario.Usuario;

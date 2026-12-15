@@ -1,4 +1,4 @@
-package br.com.reserva.usuario;
+package br.com.reserva.usuario.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -15,6 +15,8 @@ import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
+import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.UsuarioService;
 
 @WebServlet("/entrar")
 public class EntrarServlet extends HttpServlet {

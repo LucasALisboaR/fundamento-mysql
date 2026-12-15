@@ -13,8 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
+import br.com.reserva.reserva.enums.StatusReserva;
 
 class ReservarIntegracaoTest extends ReservaIntegracaoBase {
 

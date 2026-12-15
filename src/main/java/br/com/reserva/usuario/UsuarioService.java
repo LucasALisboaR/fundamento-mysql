@@ -5,13 +5,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.excecoes.AcessoNegadoException;
 import br.com.reserva.comum.excecoes.NaoEncontradoException;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
+import br.com.reserva.usuario.enums.Perfil;
 
 public class UsuarioService {
 

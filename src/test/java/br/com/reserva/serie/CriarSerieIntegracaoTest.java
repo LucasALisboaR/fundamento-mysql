@@ -17,8 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.serie.enums.ModoDeCriacao;
 import br.com.reserva.serie.enums.TipoRecorrencia;
 import br.com.reserva.serie.records.PedidoDeSerie;

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
+import br.com.reserva.agenda.records.AgendaDoDia;
 import br.com.reserva.bloqueio.BloqueioDAO;
 import br.com.reserva.comum.Intervalo;
 import br.com.reserva.comum.Transacao;

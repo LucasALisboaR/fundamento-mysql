@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.ReservaIntegracaoBase;
 import br.com.reserva.recurso.Recurso;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 class SalaServiceTest extends ReservaIntegracaoBase {
 

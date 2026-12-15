@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import br.com.reserva.comum.ReservaIntegracaoBase;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 
 class CicloDeVidaIntegracaoTest extends ReservaIntegracaoBase {
 

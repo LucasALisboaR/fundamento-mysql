@@ -8,9 +8,11 @@ import java.time.LocalTime;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.reserva.comum.ReservaIntegracaoBase;
 import br.com.reserva.comum.excecoes.NaoEncontradoException;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.reserva.enums.StatusReserva;
+import br.com.reserva.reserva.records.PedidoDeReserva;
 
 /* Reserva pedida pela tela: dia e horas no relógio da sala; a conversão é do service. */
 class PedidoDeReservaIntegracaoTest extends ReservaIntegracaoBase {

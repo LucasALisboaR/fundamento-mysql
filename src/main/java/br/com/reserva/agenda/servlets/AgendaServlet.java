@@ -1,4 +1,4 @@
-package br.com.reserva.agenda;
+package br.com.reserva.agenda.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -10,6 +10,9 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import br.com.reserva.agenda.AgendaService;
+import br.com.reserva.agenda.MontadorDaAgenda;
+import br.com.reserva.agenda.records.AgendaDoDia;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;

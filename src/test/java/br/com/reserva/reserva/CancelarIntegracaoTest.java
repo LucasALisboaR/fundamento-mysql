@@ -5,10 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
-import br.com.reserva.usuario.Perfil;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 class CancelarIntegracaoTest extends ReservaIntegracaoBase {
 

@@ -18,12 +18,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.reserva.agenda.records.BloqueioNaAgenda;
+import br.com.reserva.agenda.records.MarcaDeHora;
+import br.com.reserva.agenda.records.ReservaNaAgenda;
 import br.com.reserva.bloqueio.Bloqueio;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
-import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
+import br.com.reserva.usuario.enums.Perfil;
 
 class MontadorDaAgendaTest {
 

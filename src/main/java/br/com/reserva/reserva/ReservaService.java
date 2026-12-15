@@ -5,12 +5,14 @@ import java.time.Instant;
 
 import org.hibernate.Session;
 
+import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.excecoes.AcessoNegadoException;
 import br.com.reserva.comum.excecoes.NaoEncontradoException;
 import br.com.reserva.comum.excecoes.RegraNegocioException;
-import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Disponibilidade.Impedimento;
+import br.com.reserva.reserva.enums.StatusReserva;
+import br.com.reserva.reserva.records.PedidoDeReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
 import br.com.reserva.usuario.Usuario;

@@ -1,4 +1,4 @@
-package br.com.reserva.usuario;
+package br.com.reserva.usuario.servlets;
 
 import java.io.IOException;
 
@@ -10,6 +10,7 @@ import javax.servlet.http.HttpSession;
 
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.comum.web.UsuarioLogado;
+import br.com.reserva.usuario.Usuario;
 
 @WebServlet("/sair")
 public class SairServlet extends HttpServlet {

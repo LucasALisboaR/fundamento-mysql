@@ -2,7 +2,7 @@ package br.com.reserva.relatorio;
 
 import java.util.Map;
 
-import br.com.reserva.reserva.StatusReserva;
+import br.com.reserva.reserva.enums.StatusReserva;
 import br.com.reserva.sala.Sala;
 
 public record ResumoDaSala(Sala sala, Map<StatusReserva, Long> quantidadePorStatus) {

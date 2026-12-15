@@ -11,6 +11,9 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 
+import br.com.reserva.agenda.records.BloqueioNaAgenda;
+import br.com.reserva.agenda.records.MarcaDeHora;
+import br.com.reserva.agenda.records.ReservaNaAgenda;
 import br.com.reserva.bloqueio.Bloqueio;
 import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.reserva.Reserva;
