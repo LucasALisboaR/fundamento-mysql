@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 
 import br.com.reserva.sala.Sala;
+import br.com.reserva.serie.enums.TipoRecorrencia;
+import br.com.reserva.serie.records.Ocorrencia;
 
 public class GeradorDeOcorrencias {
 

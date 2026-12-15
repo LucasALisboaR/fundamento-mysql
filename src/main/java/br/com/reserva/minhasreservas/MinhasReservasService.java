@@ -4,17 +4,19 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
-import br.com.reserva.comum.NaoEncontradoException;
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.NaoEncontradoException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.minhasreservas.records.AlteracaoDeReserva;
+import br.com.reserva.minhasreservas.records.ResultadoDaAlteracao;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
 import br.com.reserva.reserva.ReservaService;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaDAO;
-import br.com.reserva.serie.EscopoDaSerie;
-import br.com.reserva.serie.PreviaDaSerie;
 import br.com.reserva.serie.SerieService;
+import br.com.reserva.serie.enums.EscopoDaSerie;
+import br.com.reserva.serie.records.PreviaDaSerie;
 import br.com.reserva.usuario.Usuario;
 
 public class MinhasReservasService {
@@ -50,10 +52,9 @@ public class MinhasReservasService {
 			PreviaDaSerie resultado = serieService.editar(reserva.getId(), escopo, alteracao.salaId(),
 					alteracao.titulo(), alteracao.inicio(), alteracao.fim(), usuario);
 			if (!resultado.conflitantes().isEmpty()) {
-				return new ResultadoDaAlteracao.ComConflito(salaDeDestino(alteracao.salaId()),
-						resultado.conflitantes());
+				return ResultadoDaAlteracao.comConflito(salaDeDestino(alteracao.salaId()), resultado.conflitantes());
 			}
-			return new ResultadoDaAlteracao.Alterada(resultado.livres().size());
+			return ResultadoDaAlteracao.alterada(resultado.livres().size());
 		}
 
 		Sala sala = salaDeDestino(alteracao.salaId());
@@ -63,7 +64,7 @@ public class MinhasReservasService {
 		reservaService.editar(reserva.getId(), sala.getId(), alteracao.titulo(),
 				sala.instante(alteracao.dia(), alteracao.inicio()), sala.instante(alteracao.dia(), alteracao.fim()),
 				usuario);
-		return new ResultadoDaAlteracao.Alterada(1);
+		return ResultadoDaAlteracao.alterada(1);
 	}
 
 	public List<Reserva> cancelar(Long reservaId, EscopoDaSerie escopo, Usuario usuario) {

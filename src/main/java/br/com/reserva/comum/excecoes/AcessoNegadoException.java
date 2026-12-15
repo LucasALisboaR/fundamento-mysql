@@ -1,4 +1,4 @@
-package br.com.reserva.comum;
+package br.com.reserva.comum.excecoes;
 
 public class AcessoNegadoException extends RegraNegocioException {
 	private static final long serialVersionUID = 1L;

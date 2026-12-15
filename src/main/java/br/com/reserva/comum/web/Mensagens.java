@@ -6,8 +6,8 @@ import java.util.logging.Logger;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
-import br.com.reserva.comum.AcessoNegadoException;
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.AcessoNegadoException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 
 public final class Mensagens {
 

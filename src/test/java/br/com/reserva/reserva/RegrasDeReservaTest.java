@@ -16,7 +16,7 @@ import java.util.EnumSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.sala.Sala;
 
 class RegrasDeReservaTest {

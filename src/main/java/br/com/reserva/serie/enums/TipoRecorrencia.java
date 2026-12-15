@@ -1,4 +1,4 @@
-package br.com.reserva.serie;
+package br.com.reserva.serie.enums;
 
 public enum TipoRecorrencia {
 	DIARIA, SEMANAL, MENSAL

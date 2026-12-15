@@ -11,14 +11,17 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
+import br.com.reserva.minhasreservas.records.AlteracaoDeReserva;
+import br.com.reserva.minhasreservas.records.ReservaEmEdicao;
+import br.com.reserva.minhasreservas.records.ResultadoDaAlteracao;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.sala.SalaService;
-import br.com.reserva.serie.OcorrenciaNaTela;
+import br.com.reserva.serie.records.OcorrenciaNaTela;
 
 @WebServlet("/minhas-reservas/editar")
 public class EditarReservaServlet extends HttpServlet {
@@ -50,11 +53,11 @@ public class EditarReservaServlet extends HttpServlet {
 
 		try {
 			ResultadoDaAlteracao resultado = minhasReservas.alterar(lerAlteracao(req, reserva), UsuarioLogado.de(req));
-			if (resultado instanceof ResultadoDaAlteracao.ComConflito conflito) {
-				mostrarConflitos(req, resp, reserva, conflito);
+			if (resultado.temConflito()) {
+				mostrarConflitos(req, resp, reserva, resultado);
 				return;
 			}
-			int quantidade = ((ResultadoDaAlteracao.Alterada) resultado).quantidade();
+			int quantidade = resultado.quantidade();
 			Mensagens.sucesso(req, quantidade == 1 ? "Reserva alterada." : quantidade + " reservas alteradas.");
 			resp.sendRedirect(req.getContextPath() + "/minhas-reservas");
 		} catch (RegraNegocioException e) {
@@ -84,7 +87,7 @@ public class EditarReservaServlet extends HttpServlet {
 	}
 
 	private void mostrarConflitos(HttpServletRequest req, HttpServletResponse resp, ReservaEmEdicao reserva,
-			ResultadoDaAlteracao.ComConflito conflito) throws ServletException, IOException {
+			ResultadoDaAlteracao conflito) throws ServletException, IOException {
 		List<OcorrenciaNaTela> conflitos = conflito.conflitantes().stream()
 				.map(c -> OcorrenciaNaTela.de(conflito.sala(), c.ocorrencia(), c.motivo())).toList();
 		req.setAttribute("conflitos", conflitos);

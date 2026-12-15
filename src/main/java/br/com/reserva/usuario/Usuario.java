@@ -18,6 +18,9 @@ public class Usuario extends BaseEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(length = 20, nullable = false)
 	private Perfil perfil;
+	
+	@Column(nullable = false)
+	private Boolean ativo = true;
 
 	public Usuario() {
 	}
@@ -54,5 +57,19 @@ public class Usuario extends BaseEntity {
 	public void setPerfil(Perfil perfil) {
 		this.perfil = perfil;
 	}
+	
+	
+	public boolean isAtivo(){
+		return ativo;
+	}
+	
+	public void desativaUsuario() {
+		ativo = false;
+	}
+	
+	public void ativaUsuario() {
+		ativo = true;
+	}
+
 
 }

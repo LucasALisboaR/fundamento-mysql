@@ -12,9 +12,9 @@ import java.util.Set;
 
 import org.hibernate.Session;
 
-import br.com.reserva.comum.AcessoNegadoException;
-import br.com.reserva.comum.NaoEncontradoException;
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.AcessoNegadoException;
+import br.com.reserva.comum.excecoes.NaoEncontradoException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.recurso.Recurso;

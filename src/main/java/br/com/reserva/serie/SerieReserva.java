@@ -20,6 +20,7 @@ import javax.persistence.Table;
 import javax.persistence.Transient;
 
 import br.com.reserva.comum.BaseEntity;
+import br.com.reserva.serie.enums.TipoRecorrencia;
 import br.com.reserva.usuario.Usuario;
 
 @Entity

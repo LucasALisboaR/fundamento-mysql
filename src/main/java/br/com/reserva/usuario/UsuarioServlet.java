@@ -1,6 +1,7 @@
 package br.com.reserva.usuario;
 
 import java.io.IOException;
+import java.time.Clock;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -8,7 +9,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
@@ -18,7 +19,7 @@ public class UsuarioServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
-	private final UsuarioService usuarioService = new UsuarioService();
+	private final UsuarioService usuarioService = new UsuarioService(Clock.systemUTC());
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

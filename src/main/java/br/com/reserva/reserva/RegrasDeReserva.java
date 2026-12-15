@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.sala.Sala;
 
 public class RegrasDeReserva {

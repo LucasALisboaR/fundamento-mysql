@@ -1,7 +1,6 @@
 package br.com.reserva.minhasreservas;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,22 +13,19 @@ import java.util.Set;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.minhasreservas.records.AlteracaoDeReserva;
+import br.com.reserva.minhasreservas.records.ResultadoDaAlteracao;
 import br.com.reserva.reserva.Reserva;
-import br.com.reserva.serie.EscopoDaSerie;
-import br.com.reserva.serie.ModoDeCriacao;
-import br.com.reserva.serie.PedidoDeSerie;
 import br.com.reserva.serie.SerieService;
-import br.com.reserva.serie.TipoRecorrencia;
+import br.com.reserva.serie.enums.EscopoDaSerie;
+import br.com.reserva.serie.enums.ModoDeCriacao;
+import br.com.reserva.serie.enums.TipoRecorrencia;
+import br.com.reserva.serie.records.PedidoDeSerie;
 import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 
-/*
- * MinhasReservasService decide se a alteração vai para a reserva avulsa
- * (ReservaService) ou para a série (SerieService) e devolve um resultado
- * fechado: Alterada ou ComConflito. As regras em si têm os próprios testes.
- */
 class AlterarMinhaReservaIntegracaoTest extends ReservaIntegracaoBase {
 
 	private static final LocalTime DEZ = LocalTime.of(10, 0);
@@ -66,7 +62,7 @@ class AlterarMinhaReservaIntegracaoTest extends ReservaIntegracaoBase {
 		ResultadoDaAlteracao resultado = minhasReservas.alterar(new AlteracaoDeReserva(r.getId(), sala.getId(),
 				"Novo título", LocalDate.parse("2026-12-09"), CATORZE, QUINZE, null), usuario);
 
-		assertEquals(new ResultadoDaAlteracao.Alterada(1), resultado);
+		assertEquals(ResultadoDaAlteracao.alterada(1), resultado);
 		Reserva noBanco = reservaNoBanco(r.getId());
 		assertEquals("Novo título", noBanco.getTitulo());
 		assertEquals(horario("2026-12-09T14:00"), noBanco.getInicioUtc());
@@ -91,7 +87,7 @@ class AlterarMinhaReservaIntegracaoTest extends ReservaIntegracaoBase {
 		ResultadoDaAlteracao resultado = minhasReservas.alterar(new AlteracaoDeReserva(ids.get(0), sala.getId(),
 				null, null, CATORZE, QUINZE, EscopoDaSerie.TODAS), usuario);
 
-		assertEquals(new ResultadoDaAlteracao.Alterada(2), resultado);
+		assertEquals(ResultadoDaAlteracao.alterada(2), resultado);
 		assertEquals(horario("2026-12-10T14:00"), reservaNoBanco(ids.get(1)).getInicioUtc());
 	}
 
@@ -106,11 +102,10 @@ class AlterarMinhaReservaIntegracaoTest extends ReservaIntegracaoBase {
 		ResultadoDaAlteracao resultado = minhasReservas.alterar(new AlteracaoDeReserva(ids.get(0), sala.getId(),
 				null, null, CATORZE, QUINZE, EscopoDaSerie.TODAS), usuario);
 
-		ResultadoDaAlteracao.ComConflito conflito = assertInstanceOf(ResultadoDaAlteracao.ComConflito.class,
-				resultado);
-		assertEquals(sala.getId(), conflito.sala().getId());
-		assertEquals(1, conflito.conflitantes().size());
-		assertEquals(horario("2026-12-10T14:00"), conflito.conflitantes().get(0).ocorrencia().inicio());
+		assertTrue(resultado.temConflito());
+		assertEquals(sala.getId(), resultado.sala().getId());
+		assertEquals(1, resultado.conflitantes().size());
+		assertEquals(horario("2026-12-10T14:00"), resultado.conflitantes().get(0).ocorrencia().inicio());
 		assertEquals(horario("2026-12-08T10:00"), reservaNoBanco(ids.get(0)).getInicioUtc());
 	}
 

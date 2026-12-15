@@ -1,4 +1,4 @@
-package br.com.reserva.serie;
+package br.com.reserva.serie.records;
 
 import java.util.List;
 

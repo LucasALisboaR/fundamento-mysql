@@ -25,7 +25,7 @@ class AgendaIntegracaoTest extends ReservaIntegracaoBase {
 
 	private final AgendaService agenda = new AgendaService(clock);
 	private final SalaService salas = new SalaService(clock);
-	private final UsuarioService usuarios = new UsuarioService();
+	private final UsuarioService usuarios = new UsuarioService(clock);
 
 	private List<Long> idsDasReservasDoDia8() {
 		return agenda.carregar(sala.getId(), DIA_8).reservas().stream().map(Reserva::getId).toList();

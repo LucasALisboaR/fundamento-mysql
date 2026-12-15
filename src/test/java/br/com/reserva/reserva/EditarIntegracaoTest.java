@@ -11,13 +11,13 @@ import java.time.LocalTime;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.ReservaIntegracaoBase;
 import br.com.reserva.sala.Sala;
-import br.com.reserva.serie.ModoDeCriacao;
-import br.com.reserva.serie.PedidoDeSerie;
 import br.com.reserva.serie.SerieService;
-import br.com.reserva.serie.TipoRecorrencia;
+import br.com.reserva.serie.enums.ModoDeCriacao;
+import br.com.reserva.serie.enums.TipoRecorrencia;
+import br.com.reserva.serie.records.PedidoDeSerie;
 import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 

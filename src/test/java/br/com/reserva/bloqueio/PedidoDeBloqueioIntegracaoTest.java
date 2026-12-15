@@ -8,9 +8,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.comum.AcessoNegadoException;
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.bloqueio.records.PedidoDeBloqueio;
+import br.com.reserva.bloqueio.records.ReservasAfetadas;
 import br.com.reserva.comum.ReservaIntegracaoBase;
+import br.com.reserva.comum.excecoes.AcessoNegadoException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.usuario.Perfil;

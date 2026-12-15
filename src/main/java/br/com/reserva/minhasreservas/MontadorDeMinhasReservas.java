@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import br.com.reserva.comum.web.Formatos;
+import br.com.reserva.minhasreservas.records.MinhaReserva;
+import br.com.reserva.minhasreservas.records.ReservaEmEdicao;
 import br.com.reserva.reserva.Reserva;
 
 public class MontadorDeMinhasReservas {

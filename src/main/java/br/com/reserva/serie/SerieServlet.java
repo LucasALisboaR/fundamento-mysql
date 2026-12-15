@@ -16,7 +16,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.web.Formatos;
 import br.com.reserva.comum.web.Mensagens;
 import br.com.reserva.comum.web.Navegacao;
@@ -24,6 +24,12 @@ import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaService;
+import br.com.reserva.serie.enums.ModoDeCriacao;
+import br.com.reserva.serie.enums.TipoRecorrencia;
+import br.com.reserva.serie.records.Ocorrencia;
+import br.com.reserva.serie.records.OcorrenciaNaTela;
+import br.com.reserva.serie.records.PedidoDeSerie;
+import br.com.reserva.serie.records.PreviaDaSerie;
 
 @WebServlet("/series")
 public class SerieServlet extends HttpServlet {

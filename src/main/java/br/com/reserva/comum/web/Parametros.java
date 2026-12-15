@@ -9,7 +9,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 
 public final class Parametros {
 

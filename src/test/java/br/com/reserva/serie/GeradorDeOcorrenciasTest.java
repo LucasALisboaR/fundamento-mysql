@@ -16,6 +16,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import br.com.reserva.sala.Sala;
+import br.com.reserva.serie.enums.TipoRecorrencia;
+import br.com.reserva.serie.records.Ocorrencia;
 
 class GeradorDeOcorrenciasTest {
 

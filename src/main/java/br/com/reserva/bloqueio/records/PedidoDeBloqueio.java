@@ -1,4 +1,4 @@
-package br.com.reserva.bloqueio;
+package br.com.reserva.bloqueio.records;
 
 import java.time.LocalDateTime;
 

@@ -5,9 +5,9 @@ import java.time.Instant;
 
 import org.hibernate.Session;
 
-import br.com.reserva.comum.AcessoNegadoException;
-import br.com.reserva.comum.NaoEncontradoException;
-import br.com.reserva.comum.RegraNegocioException;
+import br.com.reserva.comum.excecoes.AcessoNegadoException;
+import br.com.reserva.comum.excecoes.NaoEncontradoException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Disponibilidade.Impedimento;
@@ -35,18 +35,21 @@ public class ReservaService {
 		if (pedido.titulo() == null || pedido.titulo().isBlank()) {
 			throw new RegraNegocioException("Informe o título da reserva.");
 		}
+
 		Sala sala = Transacao.ler(session -> salaDAO.buscarPorId(session, pedido.salaId()))
 				.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
 
 		Reserva reserva = new Reserva(pedido.titulo().trim(), sala.instante(pedido.dia(), pedido.inicio()),
 				sala.instante(pedido.dia(), pedido.fim()), pedido.participantes(), StatusReserva.CONFIRMADA, null, sala,
 				usuario, null);
+
 		reservar(reserva);
 		return reserva;
 	}
 
 	public void reservar(Reserva reserva) {
 		regras.validar(reserva);
+
 		Transacao.executarSemRetorno(session -> {
 			salaDAO.buscaUmETravaSala(session, reserva.getSala().getId())
 					.orElseThrow(() -> new NaoEncontradoException(SALA_NAO_EXISTE));
@@ -55,6 +58,7 @@ public class ReservaService {
 
 			session.persist(reserva);
 		});
+
 		Eventos.registrar("Reserva " + reserva.getId() + " criada na sala " + reserva.getSala().getId() + ": "
 				+ reserva.getInicioUtc() + " a " + reserva.getFimUtc() + ", " + reserva.getParticipantes()
 				+ " participante(s), usuário " + reserva.getUsuario().getId() + ".");
@@ -99,6 +103,7 @@ public class ReservaService {
 
 	public void editar(Long reservaId, Long salaId, String titulo, Instant novoInicio, Instant novoFim,
 			Usuario usuario) {
+
 		Reserva alterada = Transacao.executar(session -> {
 			if (salaId == null) {
 				throw new RegraNegocioException("A sala é obrigatório.");
@@ -124,15 +129,14 @@ public class ReservaService {
 			}
 
 			reserva.setSala(sala);
-			if (titulo != null && !titulo.isBlank()) {
+			if (titulo != null && !titulo.isBlank())
 				reserva.setTitulo(titulo);
-			}
-			if (novoInicio != null) {
+
+			if (novoInicio != null)
 				reserva.setInicioUtc(novoInicio);
-			}
-			if (novoFim != null) {
+
+			if (novoFim != null)
 				reserva.setFimUtc(novoFim);
-			}
 
 			regras.validar(reserva);
 			exigirDisponivel(session, reserva);

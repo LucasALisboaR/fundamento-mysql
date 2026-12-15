@@ -15,11 +15,13 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.reserva.minhasreservas.records.MinhaReserva;
+import br.com.reserva.minhasreservas.records.ReservaEmEdicao;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.StatusReserva;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.serie.SerieReserva;
-import br.com.reserva.serie.TipoRecorrencia;
+import br.com.reserva.serie.enums.TipoRecorrencia;
 import br.com.reserva.usuario.Perfil;
 import br.com.reserva.usuario.Usuario;
 

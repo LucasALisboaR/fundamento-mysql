@@ -1,6 +1,7 @@
 package br.com.reserva.usuario;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.Optional;
 
 import javax.servlet.ServletException;
@@ -20,7 +21,7 @@ public class EntrarServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
-	private final UsuarioService usuarioService = new UsuarioService();
+	private final UsuarioService usuarioService = new UsuarioService(Clock.systemUTC());
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -33,7 +34,7 @@ public class EntrarServlet extends HttpServlet {
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 		Long id = Parametros.idOuNulo(req.getParameter("usuarioId"));
 		Optional<Usuario> usuario = id == null ? Optional.empty() : usuarioService.buscar(id);
-		if (usuario.isEmpty()) {
+		if (usuario.isEmpty() || !usuario.get().isAtivo()) {
 			Mensagens.erro(req, "Escolha um usuário da lista.");
 			resp.sendRedirect(req.getContextPath() + "/entrar");
 			return;

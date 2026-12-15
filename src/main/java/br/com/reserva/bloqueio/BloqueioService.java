@@ -5,11 +5,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.logging.Logger;
 
-import br.com.reserva.comum.AcessoNegadoException;
+import br.com.reserva.bloqueio.records.PedidoDeBloqueio;
+import br.com.reserva.bloqueio.records.ReservasAfetadas;
 import br.com.reserva.comum.Intervalo;
-import br.com.reserva.comum.NaoEncontradoException;
-import br.com.reserva.comum.RegraNegocioException;
 import br.com.reserva.comum.Transacao;
+import br.com.reserva.comum.excecoes.AcessoNegadoException;
+import br.com.reserva.comum.excecoes.NaoEncontradoException;
+import br.com.reserva.comum.excecoes.RegraNegocioException;
 import br.com.reserva.comum.log.Eventos;
 import br.com.reserva.reserva.Reserva;
 import br.com.reserva.reserva.ReservaDAO;
