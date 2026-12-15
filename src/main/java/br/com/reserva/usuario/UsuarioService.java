@@ -51,7 +51,7 @@ public class UsuarioService {
 	}
 
 	public List<Usuario> listarTodos() {
-		return Transacao.ler(usuarioDAO::listarTodos);
+		return Transacao.ler(usuarioDAO::listarTodosAtivos);
 	}
 
 	public Optional<Usuario> buscar(Long id) {
