@@ -110,21 +110,21 @@ class UsuarioIntegracaoTest extends ReservaIntegracaoBase {
 
 	@Test
 	void usuarioTrocaOProprioNome() {
-		usuarioService.editar("  Lucas L. ", usuario.getId());
+		usuarioService.editarNome("  Lucas L. ", usuario.getId());
 
 		assertEquals("Lucas L.", usuarioNoBanco(usuario.getId()).getNome());
 	}
 
 	@Test
 	void trocarNomeParaVazioRecusaENadaMuda() {
-		assertRecusa("O nome não pode ser vazio.", () -> usuarioService.editar("", usuario.getId()));
+		assertRecusa("O nome não pode ser vazio.", () -> usuarioService.editarNome("", usuario.getId()));
 
 		assertEquals("Lucas Lisboa", usuarioNoBanco(usuario.getId()).getNome());
 	}
 
 	@Test
 	void trocarNomeDeUsuarioInexistenteRecusa() {
-		assertRecusa("Usuário não encontrado.", () -> usuarioService.editar("Novo", 999_999L));
+		assertRecusa("Usuário não encontrado.", () -> usuarioService.editarNome("Novo", 999_999L));
 	}
 
 	@Test

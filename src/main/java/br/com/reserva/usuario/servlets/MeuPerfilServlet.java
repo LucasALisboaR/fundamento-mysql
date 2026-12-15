@@ -31,7 +31,7 @@ public class MeuPerfilServlet extends HttpServlet {
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
 		try {
-			Usuario editado = usuarioService.editar(req.getParameter("nome"), UsuarioLogado.de(req).getId());
+			Usuario editado = usuarioService.editarNome(req.getParameter("nome"), UsuarioLogado.de(req).getId());
 			req.getSession().setAttribute(UsuarioLogado.ATRIBUTO, editado);
 			Mensagens.sucesso(req, "Nome alterado para \"" + editado.getNome() + "\".");
 			resp.sendRedirect(req.getContextPath() + "/meu-perfil");

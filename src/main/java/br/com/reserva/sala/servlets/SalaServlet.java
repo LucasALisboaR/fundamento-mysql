@@ -1,4 +1,4 @@
-package br.com.reserva.sala;
+package br.com.reserva.sala.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -24,6 +24,9 @@ import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.recurso.Recurso;
 import br.com.reserva.recurso.RecursoService;
+import br.com.reserva.sala.Sala;
+import br.com.reserva.sala.SalaService;
+import br.com.reserva.sala.records.SalaNaLista;
 
 @WebServlet("/admin/salas")
 public class SalaServlet extends HttpServlet {

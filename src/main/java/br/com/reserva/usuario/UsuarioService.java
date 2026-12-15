@@ -58,7 +58,7 @@ public class UsuarioService {
 		return Transacao.ler(session -> usuarioDAO.buscarPorId(session, id));
 	}
 
-	public Usuario editar(String nome, Long usuarioLogadoId) {
+	public Usuario editarNome(String nome, Long usuarioLogadoId) {
 
 		Usuario editado = Transacao.executar(session -> {
 			Usuario usuario = usuarioDAO.buscarPorId(session, usuarioLogadoId)

@@ -1,4 +1,4 @@
-package br.com.reserva.sala;
+package br.com.reserva.sala.records;
 
 import java.util.List;
 import java.util.Set;

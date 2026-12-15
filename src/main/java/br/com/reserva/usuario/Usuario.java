@@ -59,7 +59,6 @@ public class Usuario extends BaseEntity {
 		this.perfil = perfil;
 	}
 	
-	
 	public boolean isAtivo(){
 		return ativo;
 	}
@@ -71,6 +70,4 @@ public class Usuario extends BaseEntity {
 	public void ativaUsuario() {
 		ativo = true;
 	}
-
-
 }

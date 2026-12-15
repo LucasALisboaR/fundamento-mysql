@@ -1,4 +1,4 @@
-package br.com.reserva.serie;
+package br.com.reserva.serie.servlets;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -24,6 +24,7 @@ import br.com.reserva.comum.web.Parametros;
 import br.com.reserva.comum.web.UsuarioLogado;
 import br.com.reserva.sala.Sala;
 import br.com.reserva.sala.SalaService;
+import br.com.reserva.serie.SerieService;
 import br.com.reserva.serie.enums.ModoDeCriacao;
 import br.com.reserva.serie.enums.TipoRecorrencia;
 import br.com.reserva.serie.records.Ocorrencia;

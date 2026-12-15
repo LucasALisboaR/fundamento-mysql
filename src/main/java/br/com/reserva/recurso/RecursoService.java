@@ -16,7 +16,7 @@ public class RecursoService {
 	private final RecursoDAO recursoDao = new RecursoDAO();
 
 	public List<Recurso> listarTodos() {
-		return Transacao.ler(recursoDao::listarTodos);
+		return Transacao.ler(session -> recursoDao.listarTodos(session));
 	}
 
 	public Recurso criar(String nome, Usuario usuario) {

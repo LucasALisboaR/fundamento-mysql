@@ -63,18 +63,4 @@ class SalaServiceTest extends ReservaIntegracaoBase {
 
 		assertEquals(Set.of(tv.getId()), idsDosRecursos(salaNoBanco(criada.getId())));
 	}
-	
-	@Test
-	void adicionaRecurso() {
-		Recurso tv = gravarRecurso("TV");
-
-		salaService.definirRecursos(salaHelper.getId(), Set.of(tv.getId()), admin);
-		assertEquals(Set.of(tv.getId()), idsDosRecursos(salaNoBanco(salaHelper.getId())));
-	}
-	
-	@Test
-	void removeRecurso() {
-		salaService.definirRecursos(salaHelper.getId(), Set.of(), admin);
-		assertEquals(Set.of(), idsDosRecursos(salaNoBanco(salaHelper.getId())));
-	}
 }

@@ -23,6 +23,8 @@ public class GeradorDeOcorrencias {
 		case SEMANAL -> gerarSemanal(sala, dataInicio, dataFim, horaInicio, horaFim, diasSemana);
 		case MENSAL -> gerarMensal(sala, dataInicio, dataFim, horaInicio, horaFim);
 		};
+		
+//		retorna um vetor inicio: dd/mm/aaaa xx:xx, fim:dd/mm/aaaa xx:xx
 	}
 
 	private static List<Ocorrencia> gerarDiaria(Sala sala, LocalDate dataInicio, LocalDate dataFim,
