@@ -43,7 +43,6 @@ public class ReservaService {
 		Instant inicio = reserva.getInicioUtc();
 		Instant fim = reserva.getFimUtc();
 		ZoneId fusoSala = sala.getFuso();
-		
 
 		if (!fim.isAfter(inicio)) {
 			throw new RegraNegocioException("O fim da reserva deve ser depois do inicio.");
@@ -99,6 +98,9 @@ public class ReservaService {
 
 	public void reservar(Reserva reserva) {
 		validar(reserva);
+
+		usuarioAugustoNaoReserva(reserva.getUsuario());
+
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
@@ -126,6 +128,12 @@ public class ReservaService {
 				tx.rollback();
 				throw e;
 			}
+		}
+	}
+
+	public void usuarioAugustoNaoReserva(Usuario usuario) {
+		if (usuario.getId().equals(3L) && (usuario.getBloqueio().equals(null) || usuario.getBloqueio())) {
+			throw new RegraNegocioException("O usuário Augusto não pode criar reserva");
 		}
 	}
 
@@ -228,10 +236,11 @@ public class ReservaService {
 				if (!donoDaReserva) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
-				
+
 				boolean trocaDeSala = !reserva.getSala().getId().equals(salaId);
 				if (reserva.getSerie() != null && trocaDeSala) {
-					throw new RegraNegocioException("Para trocar de sala, a alteração deve valer para todas as reservas da série.");
+					throw new RegraNegocioException(
+							"Para trocar de sala, a alteração deve valer para todas as reservas da série.");
 				}
 
 				boolean reservaConfirmada = reserva.getStatus().equals(StatusReserva.CONFIRMADA);

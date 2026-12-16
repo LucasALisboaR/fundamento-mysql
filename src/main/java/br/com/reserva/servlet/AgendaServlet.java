@@ -34,8 +34,10 @@ public class AgendaServlet extends HttpServlet {
 			return;
 		}
 
+		//req.getParameter pega o parametro da url
 		Sala sala = escolherSala(salas, req.getParameter("salaId"));
 		LocalDate hoje = montador.hoje(sala);
+		
 		LocalDate dia = lerData(req.getParameter("data"), hoje);
 
 		req.setAttribute("sala", sala);

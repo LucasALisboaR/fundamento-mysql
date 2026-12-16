@@ -8,8 +8,6 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.MappedSuperclass;
 
-import org.hibernate.Hibernate;
-
 @MappedSuperclass
 public abstract class BaseEntity {
 
@@ -35,22 +33,18 @@ public abstract class BaseEntity {
 
 	@Override
 	public boolean equals(Object obj) {
-		if (this == obj)
-			return true;
-		if (obj == null)
-			return false;
+	    if (this == obj)
+	        return true;
+	    if (obj == null || getClass() != obj.getClass())
+	        return false;
 
-		Class<?> thisClass = Hibernate.getClass(this);
-		Class<?> otherClass = Hibernate.getClass(obj);
-		if (thisClass != otherClass)
-			return false;
-
-		BaseEntity other = (BaseEntity) obj;
-		return getId() != null && Objects.equals(getId(), other.getId());
+	    BaseEntity other = (BaseEntity) obj;
+	    return id != null && Objects.equals(id, other.id);
 	}
 
 	@Override
 	public int hashCode() {
-		return Hibernate.getClass(this).hashCode();
+	    return Objects.hashCode(id);
 	}
+
 }

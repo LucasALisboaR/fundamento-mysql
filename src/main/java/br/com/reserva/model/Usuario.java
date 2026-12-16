@@ -16,6 +16,9 @@ public class Usuario extends BaseEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(length = 20, nullable = false)
 	private Perfil perfil;
+	
+	@Column(name = "bloqueio_user", nullable = false)
+	private Boolean bloqueio = false;
 
 	public Usuario() {
 	}
@@ -39,6 +42,14 @@ public class Usuario extends BaseEntity {
 
 	public void setPerfil(Perfil perfil) {
 		this.perfil = perfil;
+	}
+
+	public Boolean getBloqueio() {
+		return bloqueio;
+	}
+
+	public void setBloqueio(Boolean bloqueio) {
+		this.bloqueio = bloqueio;
 	}
 
 }

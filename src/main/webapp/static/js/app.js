@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	enviarFiltrosAoMudar();
 	confirmarAntesDeEnviar();
 	manterFimDepoisDoInicio();
+	limitarHorariosAoFuncionamentoDaSala();
 	reservarAoClicarNaLinhaDoTempo();
 	destacarNovaReservaVindaDaBusca();
 	alternarRepeticao();
@@ -113,5 +114,40 @@ function alternarRepeticao() {
 
 	repetir.addEventListener("change", atualizar);
 	tipo.addEventListener("change", atualizar);
+	atualizar();
+}
+
+function limitarHorariosAoFuncionamentoDaSala() {
+	const sala = document.querySelector("[data-sala-com-horario]");
+	const inicio = document.querySelector("[data-inicio]");
+	const fim = document.querySelector("[data-fim]");
+	if (!sala || !inicio || !fim) {
+		return;
+	}
+	const todosOsHorarios = [...inicio.options].map(o => o.value);
+
+	const preencher = (select, primeiro, ultimo) => {
+		const atual = select.value;
+		const permitidos = todosOsHorarios.filter(h => emMinutos(h) >= primeiro && emMinutos(h) <= ultimo);
+		select.replaceChildren(...permitidos.map(h => new Option(h, h)));
+		if (permitidos.includes(atual)) {
+			select.value = atual;
+		} else if (permitidos.length > 0) {
+			selecionarMaisProximo(select, emMinutos(atual));
+		}
+	};
+
+	const atualizar = () => {
+		const escolhida = sala.selectedOptions[0];
+		const abertura = emMinutos(escolhida.dataset.abertura);
+		const fechamento = emMinutos(escolhida.dataset.fechamento);
+		preencher(inicio, abertura, fechamento - 15);
+		preencher(fim, abertura + 15, fechamento);
+		if (emMinutos(fim.value) <= emMinutos(inicio.value)) {
+			selecionarMaisProximo(fim, emMinutos(inicio.value) + 15);
+		}
+	};
+
+	sala.addEventListener("change", atualizar);
 	atualizar();
 }
