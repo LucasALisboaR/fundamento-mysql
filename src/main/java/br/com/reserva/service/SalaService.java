@@ -24,7 +24,7 @@ public class SalaService {
 	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
 			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
 
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				if (!usuario.usuarioAdministrador()) {
@@ -55,11 +55,10 @@ public class SalaService {
 	}
 
 	public void definirRecursos(Long salaId, Set<Long> recursoIds, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				if (!usuarioAdm) {
+				if (!usuario.usuarioAdministrador()) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
 
@@ -136,10 +135,6 @@ public class SalaService {
 		for (Recurso recurso : recursos) {
 			sala.addRecurso(recurso);
 		}
-	}
-
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
 	}
 
 }

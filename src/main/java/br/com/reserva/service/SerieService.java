@@ -47,7 +47,7 @@ public class SerieService {
 
 	public PreviaDaSerie previa(PedidoDeSerie pedido, Usuario usuario) {
 
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Sala sala = salaDAO.buscarPorId(session, pedido.salaId());
 			if (sala == null) {
 				throw new RegraNegocioException("A sala não existe.");
@@ -60,7 +60,7 @@ public class SerieService {
 	}
 
 	public PreviaDaSerie criar(PedidoDeSerie pedido, ModoDeCriacao modo, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				Sala sala = salaDAO.buscaUmETravaSala(session, pedido.salaId());
@@ -111,7 +111,7 @@ public class SerieService {
 			return List.of(reservaService.cancelar(reservaId, usuario));
 		}
 
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				Reserva reserva = reservaDAO.buscarPorId(session, reservaId);
@@ -161,7 +161,7 @@ public class SerieService {
 
 	public PreviaDaSerie editar(Long reservaId, EscopoDaSerie escopo, Long salaId, String titulo,
 			LocalTime novaHoraInicio, LocalTime novaHoraFim, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				
@@ -314,10 +314,4 @@ public class SerieService {
 			throw new RegraNegocioException("Antecedência máxima de 60 dias para recorrência.");
 		}
 	}
-
-	private Session openSession() {
-		Session session = HibernateUtils.getSessionFactory().openSession();
-		return session;
-	}
-
 }

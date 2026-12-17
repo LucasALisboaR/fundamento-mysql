@@ -14,7 +14,7 @@ public class UsuarioService {
 	}
 
 	public Usuario criar(String nome, Perfil perfil, Long id) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				Usuario usuarioLogado = usuarioDAO.buscarPorId(session, id);
@@ -52,7 +52,7 @@ public class UsuarioService {
 			throw new RegraNegocioException("O perfil do usuário é inválido");
 		}
 		
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				
@@ -73,7 +73,7 @@ public class UsuarioService {
 	}
 	
 	public Usuario editarNome(String nome, Long id) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				Usuario usuario = usuarioDAO.buscarPorId(session, id);
@@ -94,10 +94,5 @@ public class UsuarioService {
 				throw e;
 			}
 		}
-	}
-
-	private Session openSession() {
-		Session session = HibernateUtils.getSessionFactory().openSession();
-		return session;
 	}
 }

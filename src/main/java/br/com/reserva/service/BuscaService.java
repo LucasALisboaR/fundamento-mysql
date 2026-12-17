@@ -1,6 +1,5 @@
 package br.com.reserva.service;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -21,7 +20,7 @@ public class BuscaService {
 	}
 
 	public List<SalaEncontrada> buscaSalas(Set<Long> recursoIds, Integer capacidadeMinima) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Set<Long> idsPedidos = recursoIds != null ? recursoIds : Set.of();
 			int capacidade = capacidadeMinima != null ? capacidadeMinima : 0;
 
@@ -42,18 +41,7 @@ public class BuscaService {
 				encontradas.add(new SalaEncontrada(sala, faltando));
 			}
 
-			encontradas.sort((a, b) -> {
-			    int cmp = Integer.compare(a.recursosFaltando().size(), b.recursosFaltando().size());
-			    if (cmp != 0) return cmp;
-			    return a.sala().getNome().compareTo(b.sala().getNome());
-			});
-
 			return encontradas;
 		}
-	}
-
-
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
 	}
 }

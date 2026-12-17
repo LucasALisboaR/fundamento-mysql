@@ -101,7 +101,7 @@ public class ReservaService {
 
 		usuarioAugustoNaoReserva(reserva.getUsuario());
 
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 
@@ -138,7 +138,7 @@ public class ReservaService {
 	}
 
 	public Reserva cancelar(Long reservaId, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 
@@ -175,7 +175,7 @@ public class ReservaService {
 	}
 
 	public void fazerCheckin(Long reservaId, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 
@@ -214,7 +214,7 @@ public class ReservaService {
 
 	public void editar(Long reservaId, Long salaId, String titulo, Instant novoInicio, Instant novoFim,
 			Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 
@@ -283,7 +283,7 @@ public class ReservaService {
 	}
 
 	public int processarCicloDeVida() {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				Instant agora = clock.instant();
@@ -298,10 +298,6 @@ public class ReservaService {
 		}
 	}
 
-	private Session openSession() {
-		Session session = HibernateUtils.getSessionFactory().openSession();
-		return session;
-	}
 
 	private boolean emMultiploDe15(Instant instante, ZoneId fusoSala) {
 		ZonedDateTime zdt = instante.atZone(fusoSala);

@@ -7,7 +7,6 @@ import org.hibernate.Transaction;
 
 import br.com.config.HibernateUtils;
 import br.com.reserva.dao.RecursoDAO;
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Usuario;
 
@@ -16,7 +15,7 @@ public class RecursoService {
 	private final RecursoDAO recursoDao = new RecursoDAO();
 
 	public Recurso criar(String nome, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 				validaRecurso(usuario, nome);
@@ -42,19 +41,19 @@ public class RecursoService {
 	}
 	
 	public List<Recurso> listar(){
-		try(Session session = openSession()){
+		try(Session session = HibernateUtils.getSessionFactory().openSession()){
 			return recursoDao.listarTodos(session);
 		}
 	}
 	
 	public List<Long> listarEmUso(){
-		try(Session session = openSession()){
+		try(Session session = HibernateUtils.getSessionFactory().openSession()){
 			return recursoDao.listarEmUso(session);
 		}
 	}
 
 	public Recurso alterar(Long recursoId, String nome, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
 
@@ -83,11 +82,10 @@ public class RecursoService {
 	}
 
 	public void excluir(Long recursoId, Usuario usuario) {
-		try (Session session = openSession()) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				boolean isAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				if (!isAdm) {
+				if (!usuario.usuarioAdministrador()) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
 
@@ -114,18 +112,12 @@ public class RecursoService {
 	}
 
 	private void validaRecurso(Usuario usuario, String nome) {
-		boolean isAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-		if (!isAdm) {
+		if (!usuario.usuarioAdministrador()) {
 			throw new RegraNegocioException("Esta operação não é permitida.");
 		}
 
 		if (nome == null || nome.isBlank()) {
 			throw new RegraNegocioException("O nome do recurso não pode ser vazio.");
 		}
-
-	}
-
-	private Session openSession() {
-		return HibernateUtils.getSessionFactory().openSession();
 	}
 }
