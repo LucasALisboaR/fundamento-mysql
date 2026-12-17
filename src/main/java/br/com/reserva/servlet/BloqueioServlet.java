@@ -16,11 +16,14 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import br.com.reserva.model.Bloqueio;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
+import br.com.reserva.model.Usuario;
 import br.com.reserva.service.BloqueioService;
 import br.com.reserva.service.ConsultaService;
 import br.com.reserva.service.RegraNegocioException;
+import br.com.reserva.servlet.view.BloqueioNaLista;
 import br.com.reserva.servlet.view.ReservaAfetada;
 
 @WebServlet("/admin/bloqueios")
@@ -32,6 +35,7 @@ public class BloqueioServlet extends HttpServlet {
 	private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("EEE, dd/MM/yyyy", PT_BR);
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter DIA_E_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+	private static final DateTimeFormatter DIA_AS_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
 	private final BloqueioService bloqueioService = new BloqueioService(Clock.systemUTC());
 	private final ConsultaService consulta = new ConsultaService();
@@ -44,12 +48,25 @@ public class BloqueioServlet extends HttpServlet {
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		String acao = req.getParameter("acao");
+		Usuario usuarioLogado = UsuarioLogado.de(req);
+
 		try {
-			Pedido pedido = lerPedido(req);
-			if ("confirmar".equals(req.getParameter("acao"))) {
-				confirmar(req, resp, pedido);
-			} else {
-				mostrarPrevia(req, resp, pedido);
+			switch (acao == null ? "" : acao) {
+			case "cancelar":
+				Long bloqueioId = Long.valueOf(req.getParameter("bloqueioId"));
+				bloqueioService.excluir(bloqueioId, usuarioLogado);
+				Mensagens.sucesso(req, "Bloqueio cancelado.");
+				resp.sendRedirect(req.getContextPath() + "/admin/bloqueios");
+				break;
+			default:
+				Pedido pedido = lerPedido(req);
+				if ("confirmar".equals(req.getParameter("acao"))) {
+					confirmar(req, resp, pedido);
+				} else {
+					mostrarPrevia(req, resp, pedido);
+				}
+				break;
 			}
 		} catch (RegraNegocioException e) {
 			req.setAttribute("mensagemErro", e.getMessage());
@@ -82,8 +99,21 @@ public class BloqueioServlet extends HttpServlet {
 
 	private void mostrarFormulario(HttpServletRequest req, HttpServletResponse resp)
 			throws ServletException, IOException {
+		Usuario usuarioLogado = UsuarioLogado.de(req);
 		req.setAttribute("salas", consulta.listarSalas());
+		req.setAttribute("bloqueios", bloqueiosParaTela(bloqueioService.listarBloqueios(usuarioLogado)));
 		req.getRequestDispatcher("/WEB-INF/jsp/bloqueio.jsp").forward(req, resp);
+	}
+
+	private List<BloqueioNaLista> bloqueiosParaTela(List<Bloqueio> bloqueios) {
+		List<BloqueioNaLista> tela = new ArrayList<>();
+		for (Bloqueio bloqueio : bloqueios) {
+			Sala sala = bloqueio.getSala();
+			String inicio = DIA_AS_HORA.format(bloqueio.getInicioUtc().atZone(sala.getFuso()));
+			String fim = DIA_AS_HORA.format(bloqueio.getFimUtc().atZone(sala.getFuso()));
+			tela.add(new BloqueioNaLista(bloqueio.getId(), sala.getNome(), inicio + " a " + fim, bloqueio.getMotivo()));
+		}
+		return tela;
 	}
 
 	private List<ReservaAfetada> paraTela(Sala sala, List<Reserva> reservas) {

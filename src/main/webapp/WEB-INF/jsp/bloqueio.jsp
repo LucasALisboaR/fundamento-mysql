@@ -90,6 +90,32 @@
 			</form>
 		</section>
 	</c:if>
+
+	<section class="cartao">
+		<h2>Bloqueios cadastrados</h2>
+		<c:if test="${empty bloqueios}">
+			<p class="vazio">Nenhum bloqueio cadastrado.</p>
+		</c:if>
+		<ul class="lista-reservas">
+			<c:forEach var="b" items="${bloqueios}">
+				<li class="item-reserva">
+					<div class="item-topo">
+						<strong><c:out value="${b.sala()}" /></strong>
+						<span class="suave"><c:out value="${b.periodo()}" /></span>
+					</div>
+					<p class="suave"><c:out value="${b.motivo()}" /></p>
+					<div class="item-acoes">
+						<form method="post" action="${raiz}/admin/bloqueios"
+							data-confirmar="Cancelar o bloqueio de &quot;${fn:escapeXml(b.sala())}&quot;?">
+							<input type="hidden" name="acao" value="cancelar">
+							<input type="hidden" name="bloqueioId" value="${b.id()}">
+							<button type="submit" class="botao botao-perigo-contorno botao-pequeno">Cancelar bloqueio</button>
+						</form>
+					</div>
+				</li>
+			</c:forEach>
+		</ul>
+	</section>
 </main>
 </body>
 </html>

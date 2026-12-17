@@ -51,5 +51,9 @@ public class Usuario extends BaseEntity {
 	public void setBloqueio(Boolean bloqueio) {
 		this.bloqueio = bloqueio;
 	}
+	
+	public boolean usuarioAdministrador() {
+		return getPerfil().equals(Perfil.ADMINISTRADOR);
+	}
 
 }

@@ -9,6 +9,7 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 
 import br.com.config.HibernateUtils;
+import br.com.reserva.dao.BloqueioDAO;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
 import br.com.reserva.model.Bloqueio;
@@ -24,6 +25,8 @@ public class BloqueioService {
 
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
+	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
+	
 	private static final Logger LOG = Logger.getLogger(BloqueioService.class.getName());
 
 	public BloqueioService(Clock clock) {
@@ -40,7 +43,7 @@ public class BloqueioService {
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				if (usuario.getPerfil() != Perfil.ADMINISTRADOR) {
+				if (!usuario.usuarioAdministrador()) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
 				
@@ -81,6 +84,41 @@ public class BloqueioService {
 		}
 	}
 
+	public List<Bloqueio> listarBloqueios(Usuario usuario){
+		if (!usuario.usuarioAdministrador()) {
+			throw new RegraNegocioException("Esta operação não é permitida.");
+		}
+		
+		try (Session session = openSession()) {
+			Instant agora = clock.instant();
+			return bloqueioDAO.buscarBloqueios(session, agora);
+		}
+	}
+	
+	public void excluir(Long bloqueioId, Usuario usuarioLogado) {
+		if(!usuarioLogado.usuarioAdministrador()) {
+			throw new RegraNegocioException("Esta operação não é permitida.");
+		}
+		
+		try(Session session = openSession()){
+			Transaction tx = session.beginTransaction();
+			try {
+				Bloqueio bloqueio =  bloqueioDAO.buscaUm(bloqueioId, session);
+				if(bloqueio == null){
+					throw new RegraNegocioException("Bloqueio não encontrado");
+				}
+				
+				session.delete(bloqueio);
+				tx.commit();
+			} catch (Exception e) {
+				if (tx.isActive()) {
+					tx.rollback();
+				}
+				throw e;
+			}
+		}
+	}
+	
 	private void notificarDonos(List<Reserva> canceladas, String motivo) {
 		for (Reserva reserva : canceladas) {
 			LOG.info("Notificação para " + reserva.getUsuario().getNome() + ": a reserva '" + reserva.getTitulo()
@@ -92,5 +130,7 @@ public class BloqueioService {
 		Session session = HibernateUtils.getSessionFactory().openSession();
 		return session;
 	}
+	
+	
 
 }
