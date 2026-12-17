@@ -1,5 +1,7 @@
 package br.com.reserva.service;
 
+import java.util.List;
+
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
@@ -36,6 +38,18 @@ public class RecursoService {
 				}
 				throw e;
 			}
+		}
+	}
+	
+	public List<Recurso> listar(){
+		try(Session session = openSession()){
+			return recursoDao.listarTodos(session);
+		}
+	}
+	
+	public List<Long> listarEmUso(){
+		try(Session session = openSession()){
+			return recursoDao.listarEmUso(session);
 		}
 	}
 
