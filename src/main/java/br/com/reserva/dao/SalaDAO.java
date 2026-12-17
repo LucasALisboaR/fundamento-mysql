@@ -11,6 +11,7 @@ import br.com.reserva.model.Sala;
 public class SalaDAO {
 
 	public Sala buscaUmETravaSala(Session session, Long id) {
+		// trava a sala enquanto uma reserva esta sendo criada
 		return session.find(Sala.class, id, LockModeType.PESSIMISTIC_WRITE);
 	}
 

@@ -11,7 +11,6 @@ public class RecursoDAO {
 
 	public List<Recurso> listarTodos(Session session) {
 		return session.createQuery("SELECT r FROM Recurso r ORDER BY r.nome", Recurso.class).list();
-
 	}
 
 	public Recurso buscarPorId(Session session, Long id) {
@@ -45,11 +44,11 @@ public class RecursoDAO {
 		Long total = query.getSingleResult();
 		return total > 0;
 	}
-	
+
 	public List<Long> listarEmUso(Session session) {
-        String hql = "SELECT DISTINCT r.id FROM Sala s JOIN s.recursos r";
-        var query = session.createQuery(hql, Long.class).list();
-        return query;
+		String hql = "SELECT DISTINCT r.id FROM Sala s JOIN s.recursos r";
+		var query = session.createQuery(hql, Long.class).list();
+		return query;
 	}
 
 }

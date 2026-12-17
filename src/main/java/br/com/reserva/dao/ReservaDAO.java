@@ -25,6 +25,8 @@ public class ReservaDAO {
 	}
 
 	public Reserva buscaUmETravaReserva(Session session, Long id) {
+		// trava a linha da reserva. enquanto a transação estiver aberta, ngm pode mexer
+		// na reserva
 		return session.find(Reserva.class, id, LockModeType.PESSIMISTIC_WRITE);
 	}
 
@@ -50,7 +52,6 @@ public class ReservaDAO {
 	}
 
 	public int marcarNaoCompareceu(Session session, Instant limite) {
-
 		return session
 				.createQuery(
 						"update Reserva r set r.status = :novo " + "where r.status = :atual and r.inicioUtc <= :limite")
@@ -101,28 +102,20 @@ public class ReservaDAO {
 
 	public List<Object[]> contarPorStatusNoPeriodo(Session session, Long salaId, Instant inicio, Instant fim) {
 		return session
-				.createQuery("SELECT r.status, COUNT(r) FROM Reserva r "
-						+ "WHERE r.sala.id = :salaId "
-						+ "AND r.inicioUtc >= :inicio "
-						+ "AND r.inicioUtc < :fim "
-						+ "GROUP BY r.status",
+				.createQuery(
+						"SELECT r.status, COUNT(r) FROM Reserva r " + "WHERE r.sala.id = :salaId "
+								+ "AND r.inicioUtc >= :inicio " + "AND r.inicioUtc < :fim " + "GROUP BY r.status",
 						Object[].class)
-				.setParameter("salaId", salaId)
-				.setParameter("inicio", inicio)
-				.setParameter("fim", fim)
-				.list();
+				.setParameter("salaId", salaId).setParameter("inicio", inicio).setParameter("fim", fim).list();
 	}
 
 	public List<Reserva> buscarProximasDoUsuario(Session session, Long usuarioId, Instant agora) {
 		Query<Reserva> query = session
-				.createQuery("SELECT r FROM Reserva r JOIN FETCH r.sala " 
-						+ "WHERE r.usuario.id = :usuarioId "
-						+ "AND r.fimUtc > :agora "
-						+ "AND r.status IN (:ativos) "
-						+ "ORDER BY r.inicioUtc",
+				.createQuery(
+						"SELECT r FROM Reserva r JOIN FETCH r.sala " + "WHERE r.usuario.id = :usuarioId "
+								+ "AND r.fimUtc > :agora " + "AND r.status IN (:ativos) " + "ORDER BY r.inicioUtc",
 						Reserva.class)
-				.setParameter("usuarioId", usuarioId)
-				.setParameter("agora", agora)
+				.setParameter("usuarioId", usuarioId).setParameter("agora", agora)
 				.setParameter("ativos", List.of(StatusReserva.CONFIRMADA, StatusReserva.EM_USO));
 		List<Reserva> resultList = query.list();
 

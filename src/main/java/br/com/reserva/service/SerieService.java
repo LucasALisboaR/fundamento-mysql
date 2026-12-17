@@ -120,8 +120,7 @@ public class SerieService {
 				}
 
 				boolean donoDaReserva = reserva.getUsuario().getId().equals(usuario.getId());
-				boolean usuarioAdm = usuario.getPerfil() == Perfil.ADMINISTRADOR;
-				if (!usuarioAdm && !donoDaReserva) {
+				if (!usuario.usuarioAdministrador() && !donoDaReserva) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
 
@@ -200,7 +199,7 @@ public class SerieService {
 
 				boolean escolhida = alvo.stream().anyMatch(c -> c.getId().equals(reservaId));
 				if (!escolhida) {
-					throw new RegraNegocioException("A alteração só é permitida antes do início da reserva.");
+					throw new RegraNegocioException("A reserva não foi encontrada");
 				}
 				
 				boolean trocaDeSala = !reserva.getSala().getId().equals(salaId);
@@ -226,6 +225,7 @@ public class SerieService {
 					r.setInicioUtc(dia.atTime(horaInicio).atZone(sala.getFuso()).toInstant());
 					r.setFimUtc(dia.atTime(horaFim).atZone(sala.getFuso()).toInstant());
 					r.setSala(sala);
+					
 					if (titulo != null && !titulo.isBlank()) {
 						r.setTitulo(titulo);
 					}

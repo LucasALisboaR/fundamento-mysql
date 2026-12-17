@@ -9,7 +9,6 @@ import javax.servlet.http.HttpFilter;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Usuario;
 import br.com.reserva.servlet.UsuarioLogado;
 
@@ -26,7 +25,7 @@ public class AdministradorFilter extends HttpFilter {
 			resp.sendRedirect(req.getContextPath() + "/entrar");
 			return;
 		}
-		if (usuario.getPerfil() != Perfil.ADMINISTRADOR) {
+		if (!usuario.usuarioAdministrador()) {
 			resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Esta área é só para administradores.");
 			return;
 		}
