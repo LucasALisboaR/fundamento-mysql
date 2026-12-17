@@ -27,8 +27,7 @@ public class SalaService {
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				boolean usuarioAdm = usuario.getPerfil().equals(Perfil.ADMINISTRADOR);
-				if (!usuarioAdm) {
+				if (!usuario.usuarioAdministrador()) {
 					throw new RegraNegocioException("Esta operação não é permitida.");
 				}
 

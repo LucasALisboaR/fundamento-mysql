@@ -12,7 +12,6 @@ import org.hibernate.Session;
 import br.com.config.HibernateUtils;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
 import br.com.reserva.model.Usuario;
@@ -24,7 +23,7 @@ public class RelatorioService {
 	private final ReservaDAO reservaDAO = new ReservaDAO();
 
 	public List<ResumoDaSala> resumirSalas(LocalDate de, LocalDate ate, Usuario usuario) {
-		if (usuario == null || usuario.getPerfil() != Perfil.ADMINISTRADOR) {
+		if (usuario == null || !usuario.usuarioAdministrador()) {
 			throw new RegraNegocioException("Apenas administradores podem ver relatórios.");
 		}
 		if (de == null || ate == null) {

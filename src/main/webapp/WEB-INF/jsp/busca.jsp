@@ -31,31 +31,8 @@
 					<span>Pessoas</span>
 					<input type="number" name="capacidade" min="1" value="${fn:escapeXml(param.capacidade)}" placeholder="Qualquer">
 				</label>
-				<label class="campo">
-					<span>Dia <small class="suave">(opcional)</small></span>
-					<input type="date" name="data" value="${fn:escapeXml(param.data)}">
-				</label>
-				<label class="campo">
-					<span>Início</span>
-					<select name="inicio" data-inicio>
-						<option value="">—</option>
-						<c:forEach var="h" items="${horarios}">
-							<option value="${h}" ${h == param.inicio ? 'selected' : ''}>${h}</option>
-						</c:forEach>
-					</select>
-				</label>
-				<label class="campo">
-					<span>Fim</span>
-					<select name="fim" data-fim>
-						<option value="">—</option>
-						<c:forEach var="h" items="${horarios}">
-							<option value="${h}" ${h == param.fim ? 'selected' : ''}>${h}</option>
-						</c:forEach>
-					</select>
-				</label>
 				<button type="submit" class="botao botao-primario busca-botao">Buscar</button>
 			</div>
-			<p class="suave busca-dica">Com dia e horário, só aparecem salas livres nesse período.</p>
 		</form>
 	</section>
 
@@ -65,8 +42,8 @@
 			<c:when test="${empty resultado}">
 				<div class="cartao vazio-grande">
 					<span class="vazio-icone" aria-hidden="true">⌕</span>
-					<h2>Nenhuma sala disponível</h2>
-					<p class="suave">Nenhuma sala livre nesse horário com essa capacidade. Tente outro horário ou menos pessoas.</p>
+					<h2>Nenhuma sala encontrada</h2>
+					<p class="suave">Nenhuma sala com essa capacidade. Tente menos pessoas.</p>
 				</div>
 			</c:when>
 			<c:otherwise>
@@ -94,9 +71,6 @@
 						<c:set var="faltando" value="${encontrada.recursosFaltando()}" />
 						<c:url var="linkAgenda" value="/agenda">
 							<c:param name="salaId" value="${s.id}" />
-							<c:if test="${not empty param.data}"><c:param name="data" value="${param.data}" /></c:if>
-							<c:if test="${not empty param.inicio}"><c:param name="inicio" value="${param.inicio}" /></c:if>
-							<c:if test="${not empty param.fim}"><c:param name="fim" value="${param.fim}" /></c:if>
 							<c:if test="${not empty param.capacidade}"><c:param name="participantes" value="${param.capacidade}" /></c:if>
 						</c:url>
 						<li class="cartao item-sala ${empty faltando ? 'item-sala-completa' : ''}">
@@ -127,8 +101,8 @@
 									</span>
 								</c:otherwise>
 								</c:choose>
-								<a class="botao ${empty param.inicio ? 'botao-contorno' : 'botao-sucesso'}" href="${linkAgenda}#nova-reserva">
-									${empty param.inicio ? 'Ver agenda' : 'Reservar esta'}
+								<a class="botao ${'botao-contorno'}" href="${linkAgenda}#nova-reserva">
+									Ver agenda
 								</a>
 							</div>
 						</li>

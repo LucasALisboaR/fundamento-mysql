@@ -17,8 +17,8 @@ public class UsuarioService {
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				Usuario usuarioAdmUsuario = usuarioDAO.buscarPorId(session, id);
-				if (!usuarioAdmUsuario.getPerfil().equals(Perfil.ADMINISTRADOR)) {
+				Usuario usuarioLogado = usuarioDAO.buscarPorId(session, id);
+				if (usuarioLogado != null && !usuarioLogado.usuarioAdministrador()) {
 					throw new RegraNegocioException("Opearção não permitida");
 				}
 
@@ -44,16 +44,17 @@ public class UsuarioService {
 	}
 	
 	public Usuario editarPerfil(Perfil perfil, Long idUsuario, Usuario usuarioLogado) {
+		if (!usuarioLogado.usuarioAdministrador()) {
+			throw new RegraNegocioException("Opearção não permitida.");
+		}
+		
+		if (!perfil.equals(Perfil.COLABORADOR) && !perfil.equals(Perfil.ADMINISTRADOR)) {
+			throw new RegraNegocioException("O perfil do usuário é inválido");
+		}
+		
 		try (Session session = openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				if (!usuarioLogado.getPerfil().equals(Perfil.ADMINISTRADOR)) {
-					throw new RegraNegocioException("Opearção não permitida.");
-				}
-
-				if (!perfil.equals(Perfil.COLABORADOR) && !perfil.equals(Perfil.ADMINISTRADOR)) {
-					throw new RegraNegocioException("O perfil do usuário é inválido");
-				}
 				
 				Usuario usuario = usuarioDAO.buscarPorId(session, idUsuario);
 				if(usuario == null) {

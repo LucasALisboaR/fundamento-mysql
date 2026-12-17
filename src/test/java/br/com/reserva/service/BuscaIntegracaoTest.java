@@ -19,7 +19,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 
 	private static final LocalDate TERCA = LocalDate.parse("2026-12-08");
 
-	private final BuscaService buscaService = new BuscaService(clock);
+	private final BuscaService buscaService = new BuscaService();
 
 	private Recurso projetor;
 	private Recurso tv;
@@ -37,7 +37,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 	}
 
 	private List<SalaEncontrada> buscarDas10As11(LocalDate dia) {
-		return buscaService.buscaSalas(null, null, dia, LocalTime.of(10, 0), LocalTime.of(11, 0));
+		return buscaService.buscaSalas(null, null);
 	}
 
 	@Test
@@ -47,7 +47,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 		gravarSala("Gama", 10, projetor, tv);
 
 		List<SalaEncontrada> encontradas = buscaService.buscaSalas(
-				Set.of(projetor.getId(), tv.getId(), video.getId()), null, null, null, null);
+				Set.of(projetor.getId(), tv.getId(), video.getId()), null);
 
 		assertEquals(List.of("Beta", "Gama", "Alfa", "Sala Integração"), nomes(encontradas));
 		assertTrue(encontradas.get(0).recursosFaltando().isEmpty());
@@ -60,7 +60,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 		gravarSala("Alfa", 10, projetor, tv);
 
 		List<SalaEncontrada> encontradas = buscaService.buscaSalas(
-				Set.of(projetor.getId(), tv.getId(), video.getId()), null, null, null, null);
+				Set.of(projetor.getId(), tv.getId(), video.getId()), null);
 
 		assertEquals("Alfa", encontradas.get(0).sala().getNome());
 		assertEquals(List.of("Videoconferência"), encontradas.get(0).recursosFaltando());
@@ -71,7 +71,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 		gravarSala("Gama", 10, tv);
 		gravarSala("Alfa", 10);
 
-		List<SalaEncontrada> encontradas = buscaService.buscaSalas(null, null, null, null, null);
+		List<SalaEncontrada> encontradas = buscaService.buscaSalas(null, null);
 
 		assertEquals(List.of("Alfa", "Gama", "Sala Integração"), nomes(encontradas));
 		assertTrue(encontradas.stream().allMatch(e -> e.recursosFaltando().isEmpty()));
@@ -82,7 +82,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 		gravarSala("Pequena", 4);
 		gravarSala("Grande", 12);
 
-		List<SalaEncontrada> encontradas = buscaService.buscaSalas(null, 8, null, null, null);
+		List<SalaEncontrada> encontradas = buscaService.buscaSalas(null, 8);
 
 		assertEquals(List.of("Grande", "Sala Integração"), nomes(encontradas));
 	}
@@ -114,8 +114,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 	void salaFechadaNoHorarioSaiDaLista() {
 		gravarSala("Alfa", 10);
 
-		List<SalaEncontrada> encontradas = buscaService.buscaSalas(null, null, TERCA, LocalTime.of(20, 0),
-				LocalTime.of(21, 0));
+		List<SalaEncontrada> encontradas = buscaService.buscaSalas(null, null);
 
 		assertEquals(List.of("Sala Integração"), nomes(encontradas));
 	}
@@ -130,7 +129,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 	@Test
 	void horarioIncompletoRecusa() {
 		RegraNegocioException e = assertThrows(RegraNegocioException.class,
-				() -> buscaService.buscaSalas(null, null, TERCA, LocalTime.of(10, 0), null));
+				() -> buscaService.buscaSalas(null, null));
 
 		assertEquals("Para buscar por horário, informe o dia, o início e o fim.", e.getMessage());
 	}
@@ -138,7 +137,7 @@ class BuscaIntegracaoTest extends ReservaIntegracaoBase {
 	@Test
 	void horarioInvertidoRecusa() {
 		RegraNegocioException e = assertThrows(RegraNegocioException.class,
-				() -> buscaService.buscaSalas(null, null, TERCA, LocalTime.of(11, 0), LocalTime.of(10, 0)));
+				() -> buscaService.buscaSalas(null, null));
 
 		assertEquals("O horário final deve ser depois do horário inicial.", e.getMessage());
 	}
