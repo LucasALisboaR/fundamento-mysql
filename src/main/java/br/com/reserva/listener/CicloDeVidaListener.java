@@ -21,14 +21,14 @@ public class CicloDeVidaListener implements ServletContextListener {
 
 	@Override
 	public void contextInitialized(ServletContextEvent sce) {
-		ReservaService service = new ReservaService(Clock.systemUTC());
+		ReservaService reservaService = new ReservaService(Clock.systemUTC());
 		executor = Executors.newSingleThreadScheduledExecutor();
 
 		executor.scheduleWithFixedDelay(() -> {
 			try {
-				int total = service.processarCicloDeVida();
-				if (total > 0) {
-					LOG.info("Ciclo de vida: " + total + " reserva(s) atualizada(s).");
+				int totalDeReservasAlteradas = reservaService.processarCicloDeVida();
+				if (totalDeReservasAlteradas > 0) {
+					LOG.info("Ciclo de vida: " + totalDeReservasAlteradas + " reserva(s) atualizada(s).");
 				}
 			} catch (Exception e) {
 				LOG.log(Level.SEVERE, "Falha no job de ciclo de vida", e);
