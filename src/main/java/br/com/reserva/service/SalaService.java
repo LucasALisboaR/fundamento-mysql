@@ -1,6 +1,8 @@
 package br.com.reserva.service;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -11,33 +13,38 @@ import org.hibernate.Transaction;
 
 import br.com.config.HibernateUtils;
 import br.com.reserva.dao.RecursoDAO;
+import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.Usuario;
 
 public class SalaService {
+	private static final String OPERACAO_NAO_PERMITIDA = "Esta operação não é permitida.";
+	
 	private final SalaDAO salaDAO = new SalaDAO();
+	private final ReservaDAO reservaDAO = new ReservaDAO();
 	private final RecursoDAO recursoDAO = new RecursoDAO();
+	private final Clock clock;
 
-	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura,
-			LocalTime fechamento, Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
+	public SalaService(Clock clock) {
+		this.clock = clock;
+	}
+
+	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
+			Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
+		
+		validarUsuario(usuario);
 
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				if (!usuario.usuarioAdministrador()) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
 
 				validar(nome, capacidade, fuso, abertura, fechamento, diasFuncionamento);
 
 				Sala sala = new Sala(nome.trim(), capacidade, fuso, abertura, fechamento);
 
-				for (DayOfWeek dia : diasFuncionamento) {
-					sala.addDiaFuncionamento(dia);
-				}
+				aplicarDiasDeFuncionamento(sala, diasFuncionamento);
 
 				aplicarRecursos(session, sala, recursoIds);
 
@@ -54,24 +61,100 @@ public class SalaService {
 		}
 	}
 
-	public void definirRecursos(Long salaId, Set<Long> recursoIds, Usuario usuario) {
+	public List<Sala> listarTodas(boolean todas){
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
+			return todas ? salaDAO.listarTodas(session) : salaDAO.listarTodasAtivas(session);
+		}
+	}
+	
+	public Sala editar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
+			Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Long salaId, Usuario usuario) {
+		
+		validarUsuario(usuario);
+
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				if (!usuario.usuarioAdministrador()) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-
-				if (salaId == null) {
-					throw new RegraNegocioException("Informe a sala que deseja adicionar recurso.");
-				}
-
 				Sala sala = salaDAO.buscarPorId(session, salaId);
 				if (sala == null) {
-					throw new RegraNegocioException("A sala informada não existe");
+					throw new RegraNegocioException("A sala não existe.");
+				}
+				
+//				Instant agora = clock.instant();
+//				List<Reserva> reservasList = reservaDAO.buscarProximasDaSala(session, salaId, agora);
+//				if (!reservasList.isEmpty()) {
+//					throw new RegraNegocioException("A sala possui reservas e não pode ser alterada.");
+//				}
+				
+				if (nome != null) {
+					sala.setNome(nome);
 				}
 
-				aplicarRecursos(session, sala, recursoIds);
+				if (capacidade != null) {
+					sala.setCapacidade(capacidade);
+				}
+
+				if (fuso != null) {
+					sala.setFuso(fuso);
+				}
+
+				if (abertura != null) {
+					sala.setAbertura(abertura);
+				}
+
+				if (fechamento != null) {
+					sala.setFechamento(fechamento);
+				}
+
+				if (diasFuncionamento != null) {
+					aplicarDiasDeFuncionamento(sala, diasFuncionamento);
+				}
+
+				if (recursoIds != null) {
+					aplicarRecursos(session, sala, recursoIds);
+				}
+				
+				validar(sala.getNome(),sala.getCapacidade(), sala.getFuso(), sala.getAbertura(),
+						sala.getFechamento(), sala.getDiasFuncionamento());
+				
+				tx.commit();
+				return sala;
+			} catch (Exception e) {
+				if (tx.isActive()) {
+					tx.rollback();
+				}
+				throw e;
+			}
+		}
+	}
+	
+	public void ativarOuDesativar(Boolean valor, Long salaId, Usuario usuario) {
+		validarUsuario(usuario);
+
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
+			Transaction tx = session.beginTransaction();
+			try {
+				
+				Sala sala = salaDAO.buscarPorId(session, salaId);
+				if (sala == null) {
+					throw new RegraNegocioException("A sala informada não existe.");
+				}
+				
+				if(sala.getAtiva() && valor.equals(true)) {
+					throw new RegraNegocioException("A sala já está ativa.");
+				}
+				
+				if(!sala.getAtiva() && valor.equals(false)) {
+					throw new RegraNegocioException("A sala já está inativa.");
+				}
+				
+				Instant agora = clock.instant();
+				boolean possuiReserva = reservaDAO.temReservasNaSala(session, sala.getId(), agora);
+				if (possuiReserva && valor.equals(false)) {
+					throw new RegraNegocioException("A sala possui reservas futuras e não pode ser desativada.");
+				}
+				
+				sala.setAtiva(valor);
 
 				tx.commit();
 			} catch (RuntimeException e) {
@@ -125,6 +208,12 @@ public class SalaService {
 
 	}
 
+	private void validarUsuario(Usuario usuarioLogado) {
+		if (usuarioLogado == null || !usuarioLogado.usuarioAdministrador()) {
+			throw new RegraNegocioException(OPERACAO_NAO_PERMITIDA);
+		}
+	}
+
 	private void aplicarRecursos(Session session, Sala sala, Set<Long> recursoIds) {
 		Set<Long> ids = recursoIds != null ? recursoIds : Set.of();
 		List<Recurso> recursos = recursoDAO.buscarPorIds(session, ids);
@@ -134,6 +223,14 @@ public class SalaService {
 		sala.zeraRecursos();
 		for (Recurso recurso : recursos) {
 			sala.addRecurso(recurso);
+		}
+	}
+
+	private void aplicarDiasDeFuncionamento(Sala sala, Set<DayOfWeek> diasFuncionamento) {
+		Set<DayOfWeek> dias = diasFuncionamento != null ? diasFuncionamento : Set.of();
+		sala.zeraDiasDeFuncionamento();
+		for (DayOfWeek dia : dias) {
+			sala.addDiaFuncionamento(dia);
 		}
 	}
 

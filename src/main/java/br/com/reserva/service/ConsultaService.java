@@ -40,7 +40,7 @@ public class ConsultaService {
 
 	public List<Sala> listarSalas() {
 		try (Session session = openSession()) {
-			return salaDAO.listarTodas(session);
+			return salaDAO.listarTodasAtivas(session);
 		}
 	}
 	

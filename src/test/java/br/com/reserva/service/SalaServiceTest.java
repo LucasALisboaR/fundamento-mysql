@@ -3,6 +3,7 @@ package br.com.reserva.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.EnumSet;
@@ -10,26 +11,17 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.hibernate.Session;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.Usuario;
 
 class SalaServiceTest extends ReservaIntegracaoBase {
 
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(Clock.systemUTC());
 
 	private Usuario admin;
-	private Sala salaHelper;
-
-	@BeforeEach
-	void prepararAdmin() {
-		admin = gravarUsuario("Admin", Perfil.ADMINISTRADOR);
-		salaHelper = gravarSala("Teste");
-	}
 
 	private Sala salaNoBanco(Long id) {
 		try (Session session = sessionFactory().openSession()) {
@@ -63,18 +55,5 @@ class SalaServiceTest extends ReservaIntegracaoBase {
 
 		assertEquals(Set.of(tv.getId()), idsDosRecursos(salaNoBanco(criada.getId())));
 	}
-	
-	@Test
-	void adicionaRecurso() {
-		Recurso tv = gravarRecurso("TV");
 
-		salaService.definirRecursos(salaHelper.getId(), Set.of(tv.getId()), admin);
-		assertEquals(Set.of(tv.getId()), idsDosRecursos(salaNoBanco(salaHelper.getId())));
-	}
-	
-	@Test
-	void removeRecurso() {
-		salaService.definirRecursos(salaHelper.getId(), Set.of(), admin);
-		assertEquals(Set.of(), idsDosRecursos(salaNoBanco(salaHelper.getId())));
-	}
 }

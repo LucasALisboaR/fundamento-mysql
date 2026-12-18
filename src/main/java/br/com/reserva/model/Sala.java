@@ -44,9 +44,11 @@ public class Sala extends BaseEntity {
 	@Convert(converter = LocalTimeConverter.class)
 	private LocalTime fechamento;
 
-	
 	@Column(name = "dias_funcionamento", nullable = false, length = 60)
 	private String diasFuncionamentoTexto;
+	
+	@Column(nullable = false)
+	private Boolean ativa = true;
 	
 	@Transient
 	private Set<DayOfWeek> diasFuncionamento = new HashSet<>();
@@ -145,6 +147,11 @@ public class Sala extends BaseEntity {
 		atualizarTexto();
 	}
 	
+	public void zeraDiasDeFuncionamento() {
+		diasFuncionamento.clear();
+		atualizarTexto();
+	}
+	
 	public Set<Recurso> getRecursos() {
 		return Collections.unmodifiableSet(recursos);
 	}
@@ -159,6 +166,14 @@ public class Sala extends BaseEntity {
 	
 	public void zeraRecursos() {
 		this.recursos.clear();
+	}
+
+	public Boolean getAtiva() {
+		return ativa;
+	}
+
+	public void setAtiva(Boolean ativa) {
+		this.ativa = ativa;
 	}
 
 }

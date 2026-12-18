@@ -121,5 +121,18 @@ public class ReservaDAO {
 
 		return resultList;
 	}
+	
+	public boolean temReservasNaSala(Session session, Long salaId, Instant agora) {
+		Query<Reserva> query = session
+				.createQuery(
+						"SELECT r FROM Reserva r JOIN FETCH r.sala " + "WHERE r.sala.id = :salaId "
+								+ "AND r.fimUtc > :agora " + "AND r.status IN (:ativos) " + "ORDER BY r.inicioUtc",
+						Reserva.class)
+				.setParameter("salaId", salaId).setParameter("agora", agora)
+				.setParameter("ativos", List.of(StatusReserva.CONFIRMADA, StatusReserva.EM_USO));
+		List<Reserva> resultList = query.list();
+
+		return resultList.size() > 0;
+	}
 
 }

@@ -19,6 +19,10 @@ public class SalaDAO {
 		return session.find(Sala.class, id);
 	}
 
+	public List<Sala> listarTodasAtivas(Session session) {
+		return session.createQuery("SELECT s FROM Sala s WHERE s.ativa = true ORDER BY s.nome", Sala.class).list();
+	}
+	
 	public List<Sala> listarTodas(Session session) {
 		return session.createQuery("SELECT s FROM Sala s ORDER BY s.nome", Sala.class).list();
 	}

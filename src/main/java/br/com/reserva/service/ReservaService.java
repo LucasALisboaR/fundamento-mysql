@@ -15,7 +15,6 @@ import br.com.config.HibernateUtils;
 import br.com.reserva.dao.BloqueioDAO;
 import br.com.reserva.dao.ReservaDAO;
 import br.com.reserva.dao.SalaDAO;
-import br.com.reserva.model.Perfil;
 import br.com.reserva.model.Reserva;
 import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;

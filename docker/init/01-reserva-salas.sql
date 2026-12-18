@@ -21,6 +21,7 @@ CREATE TABLE sala (
   hora_abertura       TIME         NOT NULL,
   hora_fechamento     TIME         NOT NULL,
   dias_funcionamento  VARCHAR(60)  NOT NULL,
+  ativa  			boolean  NOT NULL,
   CHECK (capacidade > 0),
   CHECK (hora_fechamento > hora_abertura)
 );

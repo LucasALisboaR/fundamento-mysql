@@ -1,6 +1,7 @@
 package br.com.reserva.servlet;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -19,7 +20,8 @@ import javax.servlet.http.HttpServletResponse;
 
 import br.com.reserva.model.Recurso;
 import br.com.reserva.model.Sala;
-import br.com.reserva.service.ConsultaService;
+import br.com.reserva.model.Usuario;
+import br.com.reserva.service.RecursoService;
 import br.com.reserva.service.RegraNegocioException;
 import br.com.reserva.service.SalaService;
 import br.com.reserva.servlet.view.SalaNaLista;
@@ -31,11 +33,10 @@ public class SalaServlet extends HttpServlet {
 
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 	private static final List<String> FUSOS = List.of("America/Sao_Paulo", "America/Manaus", "America/Cuiaba",
-			"America/Porto_Velho", "America/Rio_Branco", "America/Noronha", "America/New_York", "Europe/Lisbon",
-			"UTC");
+			"America/Porto_Velho", "America/Rio_Branco", "America/Noronha", "America/New_York", "Europe/Lisbon", "UTC");
 
-	private final ConsultaService consulta = new ConsultaService();
-	private final SalaService salaService = new SalaService();
+	private final SalaService salaService = new SalaService(Clock.systemUTC());
+	private final RecursoService recursoService = new RecursoService();
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -45,14 +46,13 @@ public class SalaServlet extends HttpServlet {
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		String acao = String.valueOf(req.getParameter("acao"));
+		String acao = req.getParameter("acao");
+		Usuario usuario = UsuarioLogado.de(req);
+		Long salaId = req.getParameter("salaId") != null ? Long.valueOf(req.getParameter("salaId")) : null;
+
 		try {
-			if ("recursos".equals(acao)) {
-				Long salaId = Parametros.id(req.getParameter("salaId"), "A sala não existe.");
-				salaService.definirRecursos(salaId, Parametros.ids(req.getParameterValues("recursoId"),
-						"Recurso não encontrado."), UsuarioLogado.de(req));
-				Mensagens.sucesso(req, "Recursos da sala atualizados.");
-			} else {
+			switch (acao) {
+			case "criar":
 				Sala sala = salaService.criar(req.getParameter("nome"),
 						Parametros.inteiroOpcional(req.getParameter("capacidade"), "Capacidade inválida."),
 						lerFuso(req.getParameter("fuso")), Parametros.horaOpcional(req.getParameter("abertura")),
@@ -61,6 +61,44 @@ public class SalaServlet extends HttpServlet {
 						Parametros.ids(req.getParameterValues("recursoId"), "Recurso não encontrado."),
 						UsuarioLogado.de(req));
 				Mensagens.sucesso(req, "Sala \"" + sala.getNome() + "\" criada.");
+				break;
+			case "recursos":
+				salaService.editar(
+						null,
+						null,
+						null,
+						null,
+						null,
+						null,
+						Parametros.ids(req.getParameterValues("recursoId"), "Recurso não encontrado."),
+						salaId,
+						UsuarioLogado.de(req));
+				Mensagens.sucesso(req, "Recursos da sala atualizados.");
+				break;
+			case "alterar":
+				salaService.editar(
+						req.getParameter("nome"),
+						Parametros.inteiroOpcional(req.getParameter("capacidade"),"Capacidade inválida."),
+						lerFuso(req.getParameter("fuso")),
+						Parametros.horaOpcional(req.getParameter("abertura")),
+						Parametros.horaOpcional(req.getParameter("fechamento")),
+						Parametros.diasDaSemana(req.getParameterValues("dias")),
+						Parametros.ids(req.getParameterValues("recursoId"), "Recurso não encontrado."),
+						salaId,
+						UsuarioLogado.de(req));
+				Mensagens.sucesso(req, "Sala atualizada com sucesso.");
+				break;
+			case "ativar":
+				salaService.ativarOuDesativar(true, salaId, usuario);
+				Mensagens.sucesso(req, "Sala ativada com sucesso.");
+				break;
+			case "desativar":
+				salaService.ativarOuDesativar(false, salaId, usuario);
+				Mensagens.sucesso(req, "Sala desativada com sucesso.");
+				break;
+
+			default:
+				throw new RegraNegocioException("Ação não encontrada");
 			}
 			resp.sendRedirect(req.getContextPath() + "/admin/salas");
 		} catch (RegraNegocioException e) {
@@ -71,20 +109,22 @@ public class SalaServlet extends HttpServlet {
 	}
 
 	private void mostrarTela(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		req.setAttribute("salas", consulta.listarSalas().stream().map(this::paraLista).toList());
-		req.setAttribute("recursos", consulta.listarRecursos());
+		req.setAttribute("salas", salaService.listarTodas(true).stream().map(this::paraLista).toList());
+		req.setAttribute("recursos", recursoService.listar());
 		req.setAttribute("fusos", FUSOS);
 		req.setAttribute("horarios", horarios());
 		req.getRequestDispatcher("/WEB-INF/jsp/salas.jsp").forward(req, resp);
 	}
 
 	private SalaNaLista paraLista(Sala sala) {
-		String dias = sala.getDiasFuncionamento().stream().sorted()
-				.map(d -> d.getDisplayName(TextStyle.SHORT, PT_BR)).collect(Collectors.joining(", "));
+		String dias = sala.getDiasFuncionamento().stream().sorted().map(d -> d.getDisplayName(TextStyle.SHORT, PT_BR))
+				.collect(Collectors.joining(", "));
 		List<String> recursos = sala.getRecursos().stream().map(Recurso::getNome).sorted().toList();
 		Set<Long> recursoIds = sala.getRecursos().stream().map(Recurso::getId).collect(Collectors.toSet());
+		System.out.println(dias);
 		return new SalaNaLista(sala.getId(), sala.getNome(), sala.getCapacidade(), sala.getFuso().getId(),
-				sala.getAbertura() + " – " + sala.getFechamento(), dias, recursos, recursoIds);
+				sala.getAbertura() + " – " + sala.getFechamento(), dias, sala.getAtiva(), sala.getAbertura(),
+				sala.getFechamento(), recursos, recursoIds);
 	}
 
 	private ZoneId lerFuso(String texto) {

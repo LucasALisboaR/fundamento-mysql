@@ -1,5 +1,22 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ include file="cabecalho.jspf" %>
+<%--
+	Contrato com o servlet (/admin/salas):
+	  - salas           : List<SalaNaLista> (obrigatório). Componentes novos no record:
+	                        ativa()       : boolean      — situação atual da sala
+	                        abertura()    : String       — "HH:mm", mesmo formato de ${horarios}
+	                        fechamento()  : String       — "HH:mm", mesmo formato de ${horarios}
+	                        diaCodigos()  : Set<String>  — nomes de DayOfWeek (MONDAY, TUESDAY...)
+	  - recursos, fusos, horarios : como antes
+	  - erroNaCriacao   : Boolean (já existente) — repopula o formulário "Nova sala"
+	  - erroNaEdicao    : Long (opcional) — id da sala cuja edição falhou; o formulário
+	                      dessa sala volta aberto e repopulado com os parâmetros enviados
+	POST: acao=criar      (nome, capacidade, fuso, abertura, fechamento, dias[], recursoId[])
+	    | acao=recursos   (salaId, recursoId[])
+	    | acao=alterar    (salaId, nome, capacidade, fuso, abertura, fechamento, dias[])
+	    | acao=ativar     (salaId)
+	    | acao=desativar  (salaId)
+--%>
 <c:set var="repopular" value="${erroNaCriacao == true}" />
 <c:set var="fusoAtual" value="${repopular ? param.fuso : 'America/Sao_Paulo'}" />
 <c:set var="aberturaAtual" value="${repopular ? param.abertura : '07:00'}" />
@@ -21,9 +38,16 @@
 				</div>
 			</c:if>
 			<c:forEach var="s" items="${salas}">
+				<c:set var="editandoComErro" value="${not empty erroNaEdicao and erroNaEdicao == s.id()}" />
 				<article class="cartao sala-admin">
 					<div class="item-topo">
-						<h2><c:out value="${s.nome()}" /></h2>
+						<h2>
+							<c:out value="${s.nome()}" />
+							<c:choose>
+								<c:when test="${s.ativa()}"><span class="tag tag-confirmada">Ativa</span></c:when>
+								<c:otherwise><span class="tag tag-cancelada">Inativa</span></c:otherwise>
+							</c:choose>
+						</h2>
 						<a class="botao botao-contorno botao-pequeno" href="${raiz}/agenda?salaId=${s.id()}">Ver agenda</a>
 					</div>
 					<ul class="sala-fatos">
@@ -56,6 +80,93 @@
 							<button type="submit" class="botao botao-primario botao-pequeno edicao-botao">Salvar recursos</button>
 						</form>
 					</details>
+					<div class="item-acoes">
+						<details class="editar-recursos" ${editandoComErro ? 'open' : ''}>
+							<summary class="botao botao-contorno botao-pequeno">Editar sala</summary>
+							<form method="post" action="${raiz}/admin/salas" class="formulario">
+								<input type="hidden" name="acao" value="alterar">
+								<input type="hidden" name="salaId" value="${s.id()}">
+								<label class="campo">
+									<span>Nome</span>
+									<input type="text" name="nome" maxlength="120" required
+										value="${fn:escapeXml(editandoComErro ? param.nome : s.nome())}">
+								</label>
+								<div class="campos-lado-a-lado">
+									<label class="campo">
+										<span>Capacidade</span>
+										<input type="number" name="capacidade" min="1" required
+											value="${fn:escapeXml(editandoComErro ? param.capacidade : s.capacidade())}">
+									</label>
+									<label class="campo">
+										<span>Fuso</span>
+										<c:set var="fusoSala" value="${editandoComErro ? param.fuso : s.fuso()}" />
+										<select name="fuso">
+											<c:forEach var="f" items="${fusos}">
+												<option value="${f}" ${f == fusoSala ? 'selected' : ''}>${fn:replace(f, '_', ' ')}</option>
+											</c:forEach>
+										</select>
+									</label>
+								</div>
+								<div class="campos-lado-a-lado">
+									<label class="campo">
+										<span>Abre às</span>
+										<c:set var="aberturaSala" value="${editandoComErro ? param.abertura : s.abertura()}" />
+										<select name="abertura">
+											<c:forEach var="h" items="${horarios}">
+												<option value="${h}" ${h == aberturaSala ? 'selected' : ''}>${h}</option>
+											</c:forEach>
+										</select>
+									</label>
+									<label class="campo">
+										<span>Fecha às</span>
+										<c:set var="fechamentoSala" value="${editandoComErro ? param.fechamento : s.fechamento()}" />
+										<select name="fechamento">
+											<c:forEach var="h" items="${horarios}">
+												<option value="${h}" ${h == fechamentoSala ? 'selected' : ''}>${h}</option>
+											</c:forEach>
+										</select>
+									</label>
+								</div>
+								<fieldset class="campo dias-semana">
+									<legend>Dias de funcionamento</legend>
+									<div class="opcoes-dia">
+										<c:forTokens var="item" items="MONDAY:seg.,TUESDAY:ter.,WEDNESDAY:qua.,THURSDAY:qui.,FRIDAY:sex.,SATURDAY:sáb.,SUNDAY:dom." delims=",">
+											<c:set var="partes" value="${fn:split(item, ':')}" />
+											<c:set var="marcado" value="${s.dias().contains(partes[1])}" />
+											<c:if test="${editandoComErro}">
+												<c:set var="marcado" value="false" />
+												<c:forEach var="d" items="${paramValues.dias}">
+													<c:if test="${d == partes[0]}"><c:set var="marcado" value="true" /></c:if>
+												</c:forEach>
+											</c:if>
+											<label class="opcao-dia">
+												<input type="checkbox" name="dias" value="${partes[0]}" ${marcado ? 'checked' : ''}>
+												<span>${partes[1]}</span>
+											</label>
+										</c:forTokens>
+									</div>
+								</fieldset>
+								<button type="submit" class="botao botao-primario botao-pequeno edicao-botao">Salvar alterações</button>
+							</form>
+						</details>
+						<c:choose>
+							<c:when test="${s.ativa()}">
+								<form method="post" action="${raiz}/admin/salas"
+									data-confirmar="Desativar a sala &quot;${fn:escapeXml(s.nome())}&quot;? Ela deixa de aceitar novas reservas.">
+									<input type="hidden" name="acao" value="desativar">
+									<input type="hidden" name="salaId" value="${s.id()}">
+									<button type="submit" class="botao botao-perigo-contorno botao-pequeno">Desativar</button>
+								</form>
+							</c:when>
+							<c:otherwise>
+								<form method="post" action="${raiz}/admin/salas">
+									<input type="hidden" name="acao" value="ativar">
+									<input type="hidden" name="salaId" value="${s.id()}">
+									<button type="submit" class="botao botao-sucesso botao-pequeno">Ativar</button>
+								</form>
+							</c:otherwise>
+						</c:choose>
+					</div>
 				</article>
 			</c:forEach>
 		</section>

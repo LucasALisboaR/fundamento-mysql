@@ -8,7 +8,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import br.com.reserva.model.Usuario;
-import br.com.reserva.service.ConsultaService;
 import br.com.reserva.service.RegraNegocioException;
 import br.com.reserva.service.UsuarioService;
 
