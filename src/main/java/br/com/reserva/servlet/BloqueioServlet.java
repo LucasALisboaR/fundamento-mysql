@@ -86,7 +86,7 @@ public class BloqueioServlet extends HttpServlet {
 	}
 
 	private void confirmar(HttpServletRequest req, HttpServletResponse resp, Pedido pedido) throws IOException {
-		List<Reserva> canceladas = bloqueioService.bloquear(pedido.sala().getId(), pedido.inicio(), pedido.fim(),
+		List<Reserva> canceladas = bloqueioService.criar(pedido.sala().getId(), pedido.inicio(), pedido.fim(),
 				pedido.motivo(), UsuarioLogado.de(req));
 		int quantidade = canceladas.size();
 		String resultado = quantidade == 0 ? "Nenhuma reserva foi afetada."

@@ -130,12 +130,6 @@ public class ReservaService {
 		}
 	}
 
-	public void usuarioAugustoNaoReserva(Usuario usuario) {
-		if (usuario.getId().equals(3L) && (usuario.getBloqueio().equals(null) || usuario.getBloqueio())) {
-			throw new RegraNegocioException("O usuário Augusto não pode criar reserva");
-		}
-	}
-
 	public Reserva cancelar(Long reservaId, Usuario usuario) {
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
@@ -296,6 +290,11 @@ public class ReservaService {
 		}
 	}
 
+	private void usuarioAugustoNaoReserva(Usuario usuario) {
+		if (usuario.getId().equals(3L) && (usuario.getBloqueio().equals(null) || usuario.getBloqueio())) {
+			throw new RegraNegocioException("O usuário Augusto não pode criar reserva");
+		}
+	}
 
 	private boolean emMultiploDe15(Instant instante, ZoneId fusoSala) {
 		ZonedDateTime zdt = instante.atZone(fusoSala);

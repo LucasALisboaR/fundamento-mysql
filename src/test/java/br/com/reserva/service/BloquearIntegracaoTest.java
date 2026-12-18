@@ -22,7 +22,7 @@ import br.com.reserva.model.Sala;
 import br.com.reserva.model.StatusReserva;
 import br.com.reserva.model.Usuario;
 
-class BloquearIntegracaoTest extends ReservaIntegracaoBase {
+class criarIntegracaoTest extends ReservaIntegracaoBase {
 
 	private static final String MOTIVO = "Troca do ar-condicionado";
 
@@ -56,8 +56,8 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		loggerDoService.removeHandler(gravador);
 	}
 
-	private List<Reserva> bloquearEntre10e12(Usuario quem) {
-		return bloqueioService.bloquear(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), MOTIVO,
+	private List<Reserva> criarEntre10e12(Usuario quem) {
+		return bloqueioService.criar(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), MOTIVO,
 				quem);
 	}
 
@@ -78,7 +78,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva comecaAntes = gravar(reserva("2026-12-08T09:00", "2026-12-08T10:30"));
 		Reserva terminaDepois = gravar(reserva("2026-12-08T11:30", "2026-12-08T13:00"));
 
-		List<Reserva> canceladas = bloquearEntre10e12(admin);
+		List<Reserva> canceladas = criarEntre10e12(admin);
 
 		assertEquals(List.of(comecaAntes.getId(), dentro.getId(), terminaDepois.getId()), ids(canceladas));
 		assertEquals(StatusReserva.CANCELADA, statusNoBanco(dentro.getId()));
@@ -89,7 +89,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 
 	@Test
 	void depoisDoBloqueioNaoEPossivelReservarNoPeriodo() {
-		bloquearEntre10e12(admin);
+		criarEntre10e12(admin);
 		Reserva r = reserva("2026-12-08T10:00", "2026-12-08T11:00");
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> service.reservar(r));
@@ -99,7 +99,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 
 	@Test
 	void semReservasNoPeriodoGravaOBloqueioEDevolveListaVazia() {
-		List<Reserva> canceladas = bloquearEntre10e12(admin);
+		List<Reserva> canceladas = criarEntre10e12(admin);
 
 		assertTrue(canceladas.isEmpty());
 		assertEquals(1L, contarBloqueios());
@@ -110,7 +110,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 	void cancelaConfirmadaQueJaComecouSemCheckin() {
 		Reserva jaComecou = gravar(reserva("2026-12-07T08:30", "2026-12-07T09:30"));
 
-		List<Reserva> canceladas = bloqueioService.bloquear(sala.getId(), horario("2026-12-07T09:00"),
+		List<Reserva> canceladas = bloqueioService.criar(sala.getId(), horario("2026-12-07T09:00"),
 				horario("2026-12-07T10:00"), MOTIVO, admin);
 
 		assertEquals(List.of(jaComecou.getId()), ids(canceladas));
@@ -121,7 +121,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 	void ignoraReservaEmUso() {
 		Reserva emUso = emUso("2026-12-07T08:30", "2026-12-07T09:30");
 
-		List<Reserva> canceladas = bloqueioService.bloquear(sala.getId(), horario("2026-12-07T09:00"),
+		List<Reserva> canceladas = bloqueioService.criar(sala.getId(), horario("2026-12-07T09:00"),
 				horario("2026-12-07T10:00"), MOTIVO, admin);
 
 		assertTrue(canceladas.isEmpty());
@@ -137,7 +137,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		outraSala.setSala(salaB);
 		gravar(outraSala);
 
-		List<Reserva> canceladas = bloquearEntre10e12(admin);
+		List<Reserva> canceladas = criarEntre10e12(admin);
 
 		assertTrue(canceladas.isEmpty());
 		assertReservaInalterada(antes);
@@ -153,7 +153,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		daMaria.setUsuario(outroDono);
 		gravar(daMaria);
 
-		bloquearEntre10e12(admin);
+		criarEntre10e12(admin);
 
 		assertEquals(2, notificacoes.size());
 		assertEquals(Level.INFO, notificacoes.get(0).getLevel());
@@ -165,16 +165,16 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 
 	@Test
 	void aceitaBloqueioQueComecaExatamenteAgora() {
-		bloqueioService.bloquear(sala.getId(), horario("2026-12-07T09:00"), horario("2026-12-07T10:00"), MOTIVO, admin);
+		bloqueioService.criar(sala.getId(), horario("2026-12-07T09:00"), horario("2026-12-07T10:00"), MOTIVO, admin);
 
 		assertEquals(1L, contarBloqueios());
 	}
 
 	@Test
-	void colaboradorNaoPodeBloquear() {
+	void colaboradorNaoPodecriar() {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
-		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloquearEntre10e12(usuario));
+		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> criarEntre10e12(usuario));
 
 		assertEquals("Esta operação não é permitida.", e.getMessage());
 		assertNadaMudou(r);
@@ -185,7 +185,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloqueioService
-				.bloquear(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T10:00"), MOTIVO, admin));
+				.criar(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T10:00"), MOTIVO, admin));
 
 		assertEquals("O fim deve ser depois do inicio.", e.getMessage());
 		assertNadaMudou(r);
@@ -196,7 +196,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloqueioService
-				.bloquear(sala.getId(), horario("2026-12-08T12:00"), horario("2026-12-08T10:00"), MOTIVO, admin));
+				.criar(sala.getId(), horario("2026-12-08T12:00"), horario("2026-12-08T10:00"), MOTIVO, admin));
 
 		assertEquals("O fim deve ser depois do inicio.", e.getMessage());
 		assertNadaMudou(r);
@@ -207,7 +207,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva r = gravar(reserva("2026-12-07T09:00", "2026-12-07T10:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloqueioService
-				.bloquear(sala.getId(), horario("2026-12-07T08:59"), horario("2026-12-07T10:00"), MOTIVO, admin));
+				.criar(sala.getId(), horario("2026-12-07T08:59"), horario("2026-12-07T10:00"), MOTIVO, admin));
 
 		assertEquals("O início não pode estar no passado.", e.getMessage());
 		assertNadaMudou(r);
@@ -218,7 +218,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloqueioService
-				.bloquear(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), null, admin));
+				.criar(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), null, admin));
 
 		assertEquals("O motivo deve ser informado.", e.getMessage());
 		assertNadaMudou(r);
@@ -229,7 +229,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloqueioService
-				.bloquear(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), "   ", admin));
+				.criar(sala.getId(), horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), "   ", admin));
 
 		assertEquals("O motivo deve ser informado.", e.getMessage());
 		assertNadaMudou(r);
@@ -240,7 +240,7 @@ class BloquearIntegracaoTest extends ReservaIntegracaoBase {
 		Reserva r = gravar(reserva("2026-12-08T10:00", "2026-12-08T11:00"));
 
 		RegraNegocioException e = assertThrows(RegraNegocioException.class, () -> bloqueioService
-				.bloquear(999_999L, horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), MOTIVO, admin));
+				.criar(999_999L, horario("2026-12-08T10:00"), horario("2026-12-08T12:00"), MOTIVO, admin));
 
 		assertEquals("A sala não existe.", e.getMessage());
 		assertNadaMudou(r);

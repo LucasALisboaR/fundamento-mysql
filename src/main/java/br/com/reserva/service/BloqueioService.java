@@ -20,59 +20,47 @@ import br.com.reserva.model.Usuario;
 
 public class BloqueioService {
 
-	private final Clock clock;
+	private static final String NAO_PERMITIDA = "Operação não permitida.";
 
+	private final Clock clock;
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
 	private final BloqueioDAO bloqueioDAO = new BloqueioDAO();
-	
+
 	private static final Logger LOG = Logger.getLogger(BloqueioService.class.getName());
 
 	public BloqueioService(Clock clock) {
 		this.clock = clock;
 	}
 
-	public List<Reserva> listarReservasAfetadas(Long salaId, Instant inicio, Instant fim) {
-		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
-			return reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
-		}
-	}
+	public List<Reserva> criar(Long salaId, Instant inicio, Instant fim, String motivo, Usuario usuario) {
 
-	public List<Reserva> bloquear(Long salaId, Instant inicio, Instant fim, String motivo, Usuario usuario) {
+		validaUsuario(usuario);
+
+		validaCampos(inicio, fim, motivo);
+
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				if (!usuario.usuarioAdministrador()) {
-					throw new RegraNegocioException("Esta operação não é permitida.");
-				}
-				
-				if (!fim.isAfter(inicio)) {
-					throw new RegraNegocioException("O fim deve ser depois do inicio.");
-				}
-
-				if (inicio.isBefore(clock.instant())) {
-					throw new RegraNegocioException("O início não pode estar no passado.");
-				}
-
-				if (motivo == null || motivo.isBlank()) {
-					throw new RegraNegocioException("O motivo deve ser informado.");
-				}
-
 				Sala sala = salaDAO.buscaUmETravaSala(session, salaId);
 				if (sala == null) {
-				    throw new RegraNegocioException("A sala não existe.");
+					throw new RegraNegocioException("A sala não existe.");
 				}
-				
+
 				List<Reserva> afetadas = reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
 				for (Reserva reserva : afetadas) {
-				    if (!reserva.getStatus().podeIrPara(StatusReserva.CANCELADA)) {
-				        throw new RegraNegocioException("A reserva não pode ser cancelada.");
-				    }
-				    reserva.setStatus(StatusReserva.CANCELADA);
+					boolean reservaPodeSerCancelada = reserva.getStatus().podeIrPara(StatusReserva.CANCELADA);
+					if (!reservaPodeSerCancelada) {
+						throw new RegraNegocioException("A reserva não pode ser cancelada.");
+					}
+					reserva.setStatus(StatusReserva.CANCELADA);
 				}
 				
-				session.persist(new Bloqueio(inicio, fim, motivo, sala));
+				Bloqueio bloqueio = new Bloqueio(inicio, fim, motivo, sala);
+				session.persist(bloqueio);
+				
 				tx.commit();
+				
 				notificarDonos(afetadas, motivo);
 				return afetadas;
 			} catch (RuntimeException e) {
@@ -84,30 +72,32 @@ public class BloqueioService {
 		}
 	}
 
-	public List<Bloqueio> listarBloqueios(Usuario usuario){
-		if (!usuario.usuarioAdministrador()) {
-			throw new RegraNegocioException("Esta operação não é permitida.");
+	public List<Reserva> listarReservasAfetadas(Long salaId, Instant inicio, Instant fim) {
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
+			return reservaDAO.buscarConfirmadasNoPeriodo(session, salaId, inicio, fim);
 		}
-		
+	}
+
+	public List<Bloqueio> listarBloqueios(Usuario usuario) {
+		validaUsuario(usuario);
+
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Instant agora = clock.instant();
 			return bloqueioDAO.buscarBloqueios(session, agora);
 		}
 	}
-	
-	public void excluir(Long bloqueioId, Usuario usuarioLogado) {
-		if(!usuarioLogado.usuarioAdministrador()) {
-			throw new RegraNegocioException("Esta operação não é permitida.");
-		}
-		
-		try(Session session = HibernateUtils.getSessionFactory().openSession()){
+
+	public void excluir(Long bloqueioId, Usuario usuario) {
+		validaUsuario(usuario);
+
+		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				Bloqueio bloqueio =  bloqueioDAO.buscaUm(bloqueioId, session);
-				if(bloqueio == null){
+				Bloqueio bloqueio = bloqueioDAO.buscaUm(bloqueioId, session);
+				if (bloqueio == null) {
 					throw new RegraNegocioException("Bloqueio não encontrado");
 				}
-				
+
 				session.delete(bloqueio);
 				tx.commit();
 			} catch (Exception e) {
@@ -118,7 +108,24 @@ public class BloqueioService {
 			}
 		}
 	}
-	
+
+	private void validaUsuario(Usuario usuarioLogado) {
+		if (!usuarioLogado.usuarioAdministrador()) {
+			throw new RegraNegocioException(NAO_PERMITIDA);
+		}
+	}
+
+	private void validaCampos(Instant inicio, Instant fim, String motivo) {
+		if (!fim.isAfter(inicio))
+			throw new RegraNegocioException("O fim deve ser depois do inicio.");
+
+		if (inicio.isBefore(clock.instant()))
+			throw new RegraNegocioException("O início não pode estar no passado.");
+
+		if (motivo == null || motivo.isBlank())
+			throw new RegraNegocioException("O motivo deve ser informado.");
+	}
+
 	private void notificarDonos(List<Reserva> canceladas, String motivo) {
 		for (Reserva reserva : canceladas) {
 			LOG.info("Notificação para " + reserva.getUsuario().getNome() + ": a reserva '" + reserva.getTitulo()
