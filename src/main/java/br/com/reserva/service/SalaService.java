@@ -20,8 +20,9 @@ import br.com.reserva.model.Sala;
 import br.com.reserva.model.Usuario;
 
 public class SalaService {
-	private static final String OPERACAO_NAO_PERMITIDA = "Esta operação não é permitida.";
-	
+	private static final String OPERACAO_NAO_PERMITIDA = "Operação não permitida.";
+	private static final String SALA_NAO_EXISTE = "A sala não existe.";
+
 	private final SalaDAO salaDAO = new SalaDAO();
 	private final ReservaDAO reservaDAO = new ReservaDAO();
 	private final RecursoDAO recursoDAO = new RecursoDAO();
@@ -33,7 +34,7 @@ public class SalaService {
 
 	public Sala criar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
 			Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Usuario usuario) {
-		
+
 		validarUsuario(usuario);
 
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
@@ -61,15 +62,15 @@ public class SalaService {
 		}
 	}
 
-	public List<Sala> listarTodas(boolean todas){
+	public List<Sala> listarTodas(boolean todas) {
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			return todas ? salaDAO.listarTodas(session) : salaDAO.listarTodasAtivas(session);
 		}
 	}
-	
+
 	public Sala editar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
 			Set<DayOfWeek> diasFuncionamento, Set<Long> recursoIds, Long salaId, Usuario usuario) {
-		
+
 		validarUsuario(usuario);
 
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
@@ -77,46 +78,23 @@ public class SalaService {
 			try {
 				Sala sala = salaDAO.buscarPorId(session, salaId);
 				if (sala == null) {
-					throw new RegraNegocioException("A sala não existe.");
+					throw new RegraNegocioException(SALA_NAO_EXISTE);
+				}
+
+				Instant agora = clock.instant();
+				boolean possuiReserva = reservaDAO.temReservasNaSala(session, sala.getId(), agora);
+				if (possuiReserva) {
+					throw new RegraNegocioException("A sala possui reservas futuras e não pode ser desativada.");
 				}
 				
-//				Instant agora = clock.instant();
-//				List<Reserva> reservasList = reservaDAO.buscarProximasDaSala(session, salaId, agora);
-//				if (!reservasList.isEmpty()) {
-//					throw new RegraNegocioException("A sala possui reservas e não pode ser alterada.");
-//				}
+				aplicarEdicao(nome, capacidade, fuso, abertura, fechamento, diasFuncionamento, sala);
 				
-				if (nome != null) {
-					sala.setNome(nome);
-				}
-
-				if (capacidade != null) {
-					sala.setCapacidade(capacidade);
-				}
-
-				if (fuso != null) {
-					sala.setFuso(fuso);
-				}
-
-				if (abertura != null) {
-					sala.setAbertura(abertura);
-				}
-
-				if (fechamento != null) {
-					sala.setFechamento(fechamento);
-				}
-
-				if (diasFuncionamento != null) {
-					aplicarDiasDeFuncionamento(sala, diasFuncionamento);
-				}
-
-				if (recursoIds != null) {
+				if (recursoIds != null)
 					aplicarRecursos(session, sala, recursoIds);
-				}
-				
-				validar(sala.getNome(),sala.getCapacidade(), sala.getFuso(), sala.getAbertura(),
-						sala.getFechamento(), sala.getDiasFuncionamento());
-				
+
+				validar(sala.getNome(), sala.getCapacidade(), sala.getFuso(), sala.getAbertura(), sala.getFechamento(),
+						sala.getDiasFuncionamento());
+
 				tx.commit();
 				return sala;
 			} catch (Exception e) {
@@ -127,33 +105,33 @@ public class SalaService {
 			}
 		}
 	}
-	
+
 	public void ativarOuDesativar(Boolean valor, Long salaId, Usuario usuario) {
 		validarUsuario(usuario);
 
 		try (Session session = HibernateUtils.getSessionFactory().openSession()) {
 			Transaction tx = session.beginTransaction();
 			try {
-				
+
 				Sala sala = salaDAO.buscarPorId(session, salaId);
 				if (sala == null) {
-					throw new RegraNegocioException("A sala informada não existe.");
+					throw new RegraNegocioException(SALA_NAO_EXISTE);
 				}
-				
-				if(sala.getAtiva() && valor.equals(true)) {
+
+				if (sala.getAtiva() && valor.equals(true)) {
 					throw new RegraNegocioException("A sala já está ativa.");
 				}
-				
-				if(!sala.getAtiva() && valor.equals(false)) {
+
+				if (!sala.getAtiva() && valor.equals(false)) {
 					throw new RegraNegocioException("A sala já está inativa.");
 				}
-				
+
 				Instant agora = clock.instant();
 				boolean possuiReserva = reservaDAO.temReservasNaSala(session, sala.getId(), agora);
 				if (possuiReserva && valor.equals(false)) {
 					throw new RegraNegocioException("A sala possui reservas futuras e não pode ser desativada.");
 				}
-				
+
 				sala.setAtiva(valor);
 
 				tx.commit();
@@ -169,42 +147,33 @@ public class SalaService {
 	public void validar(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
 			Set<DayOfWeek> diasFuncionamento) {
 
-		if (nome == null || nome.isBlank()) {
+		if (nome == null || nome.isBlank())
 			throw new RegraNegocioException("O nome da sala deve ser informado.");
-		}
 
-		if (nome.trim().length() > 120) {
+		if (nome.trim().length() > 120)
 			throw new RegraNegocioException("O nome da sala não pode passar de 120 caracteres.");
-		}
 
-		if (capacidade == null || capacidade < 1) {
+		if (capacidade == null || capacidade < 1)
 			throw new RegraNegocioException("A capacidade da sala deve ser de pelo menos 1.");
-		}
 
-		if (fuso == null) {
+		if (fuso == null)
 			throw new RegraNegocioException("O fuso da sala deve ser informado.");
-		}
 
-		if (abertura == null) {
+		if (abertura == null)
 			throw new RegraNegocioException("A hora de abertura da sala deve ser informada.");
-		}
 
-		if (fechamento == null) {
+		if (fechamento == null)
 			throw new RegraNegocioException("A hora de fechamento da sala deve ser informada.");
-		}
 
-		if (!fechamento.isAfter(abertura)) {
+		if (!fechamento.isAfter(abertura))
 			throw new RegraNegocioException("A hora de fechamento da sala deve ser posterior que a hora de abertura.");
-		}
 
 		if (abertura.getMinute() % 15 != 0 || abertura.getSecond() != 0 || fechamento.getMinute() % 15 != 0
-				|| fechamento.getSecond() != 0) {
+				|| fechamento.getSecond() != 0)
 			throw new RegraNegocioException("Os horários de abertura e fechamento devem ser múltiplos de 15 minutos.");
-		}
 
-		if (diasFuncionamento == null || diasFuncionamento.isEmpty()) {
+		if (diasFuncionamento == null || diasFuncionamento.isEmpty())
 			throw new RegraNegocioException("A sala deve ter seus dias de funcionamento informados.");
-		}
 
 	}
 
@@ -234,4 +203,25 @@ public class SalaService {
 		}
 	}
 
+	private void aplicarEdicao(String nome, Integer capacidade, ZoneId fuso, LocalTime abertura, LocalTime fechamento,
+			Set<DayOfWeek> diasFuncionamento, Sala sala) {
+
+		if (nome != null)
+			sala.setNome(nome);
+
+		if (capacidade != null)
+			sala.setCapacidade(capacidade);
+
+		if (fuso != null)
+			sala.setFuso(fuso);
+
+		if (abertura != null)
+			sala.setAbertura(abertura);
+
+		if (fechamento != null)
+			sala.setFechamento(fechamento);
+
+		if (diasFuncionamento != null)
+			aplicarDiasDeFuncionamento(sala, diasFuncionamento);
+	}
 }
