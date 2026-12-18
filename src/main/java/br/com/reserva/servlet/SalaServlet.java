@@ -121,7 +121,7 @@ public class SalaServlet extends HttpServlet {
 				.collect(Collectors.joining(", "));
 		List<String> recursos = sala.getRecursos().stream().map(Recurso::getNome).sorted().toList();
 		Set<Long> recursoIds = sala.getRecursos().stream().map(Recurso::getId).collect(Collectors.toSet());
-		System.out.println(dias);
+		
 		return new SalaNaLista(sala.getId(), sala.getNome(), sala.getCapacidade(), sala.getFuso().getId(),
 				sala.getAbertura() + " – " + sala.getFechamento(), dias, sala.getAtiva(), sala.getAbertura(),
 				sala.getFechamento(), recursos, recursoIds);
