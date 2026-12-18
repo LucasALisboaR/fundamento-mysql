@@ -30,7 +30,6 @@ public class BuscaService {
 			List<SalaEncontrada> encontradas = new ArrayList<>();
 
 			for (Sala sala : salas) {
-
 				List<String> faltando = new ArrayList<>();
 				for (Recurso pedido : pedidos) {
 					boolean salaTem = sala.getRecursos().stream().anyMatch(r -> r.getId().equals(pedido.getId()));
